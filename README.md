@@ -2,6 +2,12 @@
 
 根据当前账号已解锁代理人、音擎、技能、影画和已装备驱动盘，推荐一至三支成员不重复的队伍。每队可指定主输出、弱点和抗性，还可以排除角色。
 
+## 采集脚本来源
+
+本仓库的[浏览器采集脚本](userscript/zzz-onedragon-team-exporter.user.js)改编自 [lonelyman0108](https://github.com/lonelyman0108) 在[养成材料规划项目](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner)中发布的[「绝区零 OneDragon 养成材料快照采集器」v0.4.0](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/userscript/zzz-onedragon-cultivate-exporter.user.js)。
+
+本版增加了已装备驱动盘及主副词条的导出，并在采集前后核对账号和区服。脚本内保留了原作者的版权声明及 [MIT 许可全文](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/LICENSE)。此处的来源和许可说明仅针对浏览器采集脚本。
+
 ## 安装和使用
 
 1. 下载 [自动配队安装包](dist/smart_team_builder.zip)，在一条龙「插件 → 插件管理」中导入 ZIP。若已有同名开发版，请确认实际加载的版本。
@@ -16,7 +22,7 @@
 ## 项目结构与测试
 
 - `smart_team_builder` 包含一条龙插件源代码和画面识别区域。
-- `userscript` 包含基于 [lonelyman0108 的 v0.4.0 采集器](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/tree/v0.4.0) 的扩展版。MIT 许可与原作者署名保留在脚本内。
+- `userscript` 包含养成指南页面使用的浏览器采集脚本。
 - `tests` 包含离线配队与采集器测试，使用模拟数据。Python 测试需要 Python 3.11 或以上，脚本测试使用 Node.js 22。
 
 请勿提交账号快照、个人配置或登录凭据。

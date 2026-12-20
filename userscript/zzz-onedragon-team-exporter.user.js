@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         绝区零 OneDragon 自动配队采集器（养成与驱动盘）
 // @namespace    local.onedragon.smart-team-builder
-// @version      1.2.1
+// @version      1.2.2
 // @description  从官方养成指南导出代理人、音擎、材料和已装备驱动盘。请停用原版采集器。
 // @noframes
 // @author       lonelyman0108
@@ -14,7 +14,12 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
-/* 基于 lonelyman0108 的 v0.4.0。扩展版增加驱动盘采集和账号核对。
+/*
+原作者为 lonelyman0108，原脚本为「绝区零 OneDragon 养成材料快照采集器」v0.4.0。
+原项目 https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner
+原脚本 https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/userscript/zzz-onedragon-cultivate-exporter.user.js
+本仓库在原版基础上增加了已装备驱动盘及主副词条的导出，并在采集前后核对账号和区服。
+
 MIT License
 
 Copyright (c) 2026 lonelyman0108
