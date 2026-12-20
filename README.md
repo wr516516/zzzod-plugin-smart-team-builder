@@ -2,6 +2,12 @@
 
 根据当前账号已解锁代理人、音擎、技能、影画和已装备驱动盘，推荐一至三支成员不重复的队伍。每队可指定主输出、弱点和抗性，还可以排除角色。
 
+「当前装备」按角色现有练度和装备推荐。「培养价值」假设全员练度相同，忽略最低等级、角色等级、技能、影画、音擎及驱动盘，按职业组合、角色机制配合、已收录的额外能力和敌方属性推荐。两种模式都支持锁定主输出和排除角色。已有编队只在追加时用于查重和保护空位。
+
+## 培养模式与数据更新
+
+培养模式允许强攻与异常、双强攻等组合。点击评分详情查看八项分数，点击替换队友保留其他队。内置 64 名角色档案和 83 条阵容记录。通过「培养数据库 → 导入数据包」可独立导入[培养数据包](smart_team_builder/cultivation.json)，也可恢复内置数据。详见[评分说明](smart_team_builder/README.md)。
+
 ## 采集脚本来源
 
 本仓库的[浏览器采集脚本](userscript/zzz-onedragon-team-exporter.user.js)改编自 [lonelyman0108](https://github.com/lonelyman0108) 在[养成材料规划项目](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner)中发布的[「绝区零 OneDragon 养成材料快照采集器」v0.4.0](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/userscript/zzz-onedragon-cultivate-exporter.user.js)。

@@ -83,9 +83,24 @@ def parse_discs(data: dict) -> tuple[Disc, ...] | None:
     return tuple(result[i] for i in sorted(result))
 
 
-def disc_score(discs: tuple[Disc, ...]) -> int:
+def disc_score(discs: tuple[Disc, ...], role: int = 0, element: int = 0, uid: int = 0) -> int:
     sets = Counter(d.suit for d in discs if d.suit)
-    return len(discs) + sum(d.level for d in discs) // 10 + sum((n >= 2) + (n >= 4) for n in sets.values())
+    levels = sum(d.level for d in discs)
+    base = len(discs) // 2 + levels // 8 + sum((n >= 2) + (n >= 4) for n in sets.values())
+    crit = {'暴击率', '暴击伤害'}
+    stats = {1: crit | {'攻击力'}, 2: {'冲击力'}, 3: {'异常精通', '异常掌控', '攻击力'},
+             4: {'能量自动回复'}, 5: {'能量自动回复'}, 6: crit | {'生命值'}}.get(role, set())
+    if uid == 1661:
+        stats = {'生命值'}
+    elif uid == 1601:
+        stats = {'防御力'}
+    if role in (1, 3, 6, 7) and element in (200, 201, 202, 203, 205):
+        attr = {200: '物理', 201: '火', 202: '冰', 203: '电', 205: '以太'}[element]
+        stats.update({attr + '伤害加成', attr + '属性伤害加成'})
+    mains = sum(d.equipment_type >= 4 and any(p.property_name in stats for p in d.main_properties)
+                for d in discs)
+    subs = sum(1 + p.level for d in discs for p in d.properties if p.property_name in stats)
+    return base + min(4, mains + subs // 8, levels // 15)
 
 
 def disc_info(member: Member, *, detail: bool = False) -> str:
@@ -94,7 +109,7 @@ def disc_info(member: Member, *, detail: bool = False) -> str:
     if not member.discs:
         return '驱动盘 0/6'
     sets = Counter(d.suit for d in member.discs if d.suit)
-    info = f'驱动盘 {len(member.discs)}/6  ·  练度 +{disc_score(member.discs)}'
+    info = f'驱动盘 {len(member.discs)}/6  ·  练度 +{member.disc_bonus}'
     if not detail:
         return info
     names = ' / '.join(f'{s} ×{n}' for s, n in sets.most_common())

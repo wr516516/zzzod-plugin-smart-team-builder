@@ -1,0 +1,2401 @@
+{
+  "schema": 1,
+  "version": 13001,
+  "weights": [
+    15,
+    20,
+    15,
+    10,
+    15,
+    10,
+    10,
+    5
+  ],
+  "characters": [
+    {
+      "id": 1601,
+      "name": "挽昼",
+      "role": 7,
+      "element": 201,
+      "group": "罗斯凯利法",
+      "feature": "锐化站场",
+      "conditions": [
+        "2",
+        "5",
+        "7"
+      ],
+      "field": 2,
+      "needs": [
+        "防御",
+        "锐暴",
+        "减防",
+        "增伤",
+        "火",
+        "连携"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 15,
+      "source": "https://www.miyoushe.com/dby/article/79924381"
+    },
+    {
+      "id": 1661,
+      "name": "知更鸟",
+      "role": 5,
+      "element": 205,
+      "group": "未名界域",
+      "feature": "后台防御",
+      "conditions": [
+        "2",
+        "7"
+      ],
+      "field": 0,
+      "needs": [
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "防御",
+        "锐暴",
+        "招架",
+        "护盾"
+      ],
+      "base": 10,
+      "source": "https://www.miyoushe.com/zzz/article/80116477"
+    },
+    {
+      "id": 1551,
+      "name": "佩洛伊斯",
+      "role": 1,
+      "element": 205,
+      "group": "法厄同",
+      "feature": "失衡爆发",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "以太"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/佩洛伊斯"
+    },
+    {
+      "id": 1571,
+      "name": "诺姆",
+      "role": 2,
+      "element": 201,
+      "group": "外务筹策局",
+      "feature": "主动连携",
+      "conditions": [
+        "1",
+        "6",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "连携",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/诺姆"
+    },
+    {
+      "id": 1261,
+      "name": "简",
+      "role": 3,
+      "element": 200,
+      "group": "刑侦特勤组",
+      "feature": "强击",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/简"
+    },
+    {
+      "id": 1181,
+      "name": "格莉丝",
+      "role": 3,
+      "element": 203,
+      "group": "白祇重工",
+      "feature": "感电",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 8,
+      "source": "https://wiki.biligame.com/zzz/格莉丝"
+    },
+    {
+      "id": 1631,
+      "name": "赛维里安",
+      "role": 1,
+      "element": 204,
+      "group": "都市秩序部",
+      "feature": "风系直伤",
+      "conditions": [
+        "2",
+        "4",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 14,
+      "source": "https://wiki.biligame.com/zzz/赛维里安"
+    },
+    {
+      "id": 1041,
+      "name": "「11号」",
+      "role": 1,
+      "element": 201,
+      "group": "奥波勒小队",
+      "feature": "火力镇压",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/「11号」"
+    },
+    {
+      "id": 1071,
+      "name": "凯撒",
+      "role": 5,
+      "element": 200,
+      "group": "卡吕冬之子",
+      "feature": "护盾增攻",
+      "conditions": [
+        "招架",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "攻击",
+        "护盾",
+        "招架",
+        "增伤"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/凯撒"
+    },
+    {
+      "id": 1221,
+      "name": "柳",
+      "role": 3,
+      "element": 203,
+      "group": "对空六课",
+      "feature": "极性紊乱",
+      "conditions": [
+        "3",
+        "同属性"
+      ],
+      "field": 1,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/柳"
+    },
+    {
+      "id": 1011,
+      "name": "安比",
+      "role": 2,
+      "element": 203,
+      "group": "狡兔屋",
+      "feature": "前台击破",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/安比"
+    },
+    {
+      "id": 1031,
+      "name": "妮可",
+      "role": 4,
+      "element": 205,
+      "group": "狡兔屋",
+      "feature": "减防聚怪",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "减防",
+        "以太",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/妮可"
+    },
+    {
+      "id": 1351,
+      "name": "波可娜",
+      "role": 2,
+      "element": 200,
+      "group": "卡吕冬之子",
+      "feature": "后台击破",
+      "conditions": [
+        "1",
+        "同阵营"
+      ],
+      "field": 0,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/波可娜"
+    },
+    {
+      "id": 1151,
+      "name": "露西",
+      "role": 4,
+      "element": 201,
+      "group": "卡吕冬之子",
+      "feature": "全队增攻",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "攻击",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/露西"
+    },
+    {
+      "id": 1081,
+      "name": "比利",
+      "role": 1,
+      "element": 200,
+      "group": "狡兔屋",
+      "feature": "远程直伤",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [],
+      "base": 8,
+      "source": "https://wiki.biligame.com/zzz/比利"
+    },
+    {
+      "id": 1271,
+      "name": "赛斯",
+      "role": 5,
+      "element": 203,
+      "group": "刑侦特勤组",
+      "feature": "护盾精通",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "精通",
+        "护盾",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/赛斯"
+    },
+    {
+      "id": 1061,
+      "name": "可琳",
+      "role": 1,
+      "element": 200,
+      "group": "维多利亚家政",
+      "feature": "失衡输出",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 8,
+      "source": "https://wiki.biligame.com/zzz/可琳"
+    },
+    {
+      "id": 1111,
+      "name": "安东",
+      "role": 1,
+      "element": 203,
+      "group": "白祇重工",
+      "feature": "感电追击",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 8,
+      "source": "https://wiki.biligame.com/zzz/安东"
+    },
+    {
+      "id": 1121,
+      "name": "本",
+      "role": 5,
+      "element": 201,
+      "group": "白祇重工",
+      "feature": "格挡护盾",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "护盾",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/本"
+    },
+    {
+      "id": 1131,
+      "name": "苍角",
+      "role": 4,
+      "element": 202,
+      "group": "对空六课",
+      "feature": "展旗增攻",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "冰"
+      ],
+      "gives": [
+        "攻击",
+        "冰",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/苍角"
+    },
+    {
+      "id": 1281,
+      "name": "派派",
+      "role": 3,
+      "element": 200,
+      "group": "卡吕冬之子",
+      "feature": "强击增伤",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "增伤",
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/派派"
+    },
+    {
+      "id": 1421,
+      "name": "潘引壶",
+      "role": 5,
+      "element": 200,
+      "group": "云岿山",
+      "feature": "贯穿支援",
+      "conditions": [
+        "6",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "贯穿",
+        "治疗",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/潘引壶"
+    },
+    {
+      "id": 1441,
+      "name": "真斗",
+      "role": 6,
+      "element": 201,
+      "group": "怪啖屋",
+      "feature": "命破爆发",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "贯穿",
+        "增伤",
+        "喧响",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/真斗"
+    },
+    {
+      "id": 1021,
+      "name": "猫又",
+      "role": 1,
+      "element": 200,
+      "group": "狡兔屋",
+      "feature": "物理直伤",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 8,
+      "source": "https://wiki.biligame.com/zzz/猫又"
+    },
+    {
+      "id": 1051,
+      "name": "伊德海莉",
+      "role": 6,
+      "element": 202,
+      "group": "怪啖屋",
+      "feature": "冰系命破",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "贯穿",
+        "增伤",
+        "喧响",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/%E4%BC%8A%E5%BE%B7%E6%B5%B7%E8%8E%89"
+    },
+    {
+      "id": 1091,
+      "name": "雅",
+      "role": 3,
+      "element": 202,
+      "group": "对空六课",
+      "feature": "霜烈紊乱",
+      "conditions": [
+        "4",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/雅"
+    },
+    {
+      "id": 1101,
+      "name": "珂蕾妲",
+      "role": 2,
+      "element": 201,
+      "group": "白祇重工",
+      "feature": "火系击破",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/珂蕾妲"
+    },
+    {
+      "id": 1141,
+      "name": "莱卡恩",
+      "role": 2,
+      "element": 202,
+      "group": "维多利亚家政",
+      "feature": "降冰抗",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "冰"
+      ],
+      "gives": [
+        "冰",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/莱卡恩"
+    },
+    {
+      "id": 1161,
+      "name": "莱特",
+      "role": 2,
+      "element": 201,
+      "group": "卡吕冬之子",
+      "feature": "冰火增益",
+      "conditions": [
+        "1",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "冰",
+        "火",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/%E8%8E%B1%E7%89%B9"
+    },
+    {
+      "id": 1171,
+      "name": "柏妮思",
+      "role": 3,
+      "element": 201,
+      "group": "卡吕冬之子",
+      "feature": "后台灼烧",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 0,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/柏妮思"
+    },
+    {
+      "id": 1191,
+      "name": "艾莲",
+      "role": 1,
+      "element": 202,
+      "group": "维多利亚家政",
+      "feature": "冰系直伤",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/艾莲"
+    },
+    {
+      "id": 1201,
+      "name": "悠真",
+      "role": 1,
+      "element": 203,
+      "group": "对空六课",
+      "feature": "电系爆发",
+      "conditions": [
+        "2",
+        "3"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/悠真"
+    },
+    {
+      "id": 1211,
+      "name": "丽娜",
+      "role": 4,
+      "element": 203,
+      "group": "维多利亚家政",
+      "feature": "穿透支援",
+      "conditions": [
+        "同属性",
+        "同阵营"
+      ],
+      "field": 0,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "穿透"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/丽娜"
+    },
+    {
+      "id": 1241,
+      "name": "朱鸢",
+      "role": 1,
+      "element": 205,
+      "group": "刑侦特勤组",
+      "feature": "以太爆发",
+      "conditions": [
+        "4",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "以太"
+      ],
+      "gives": [],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/朱鸢"
+    },
+    {
+      "id": 1251,
+      "name": "青衣",
+      "role": 2,
+      "element": 203,
+      "group": "刑侦特勤组",
+      "feature": "失衡易伤",
+      "conditions": [
+        "1",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "增伤",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/青衣"
+    },
+    {
+      "id": 1291,
+      "name": "雨果",
+      "role": 1,
+      "element": 202,
+      "group": "反舌鸟",
+      "feature": "终结失衡",
+      "conditions": [
+        "2",
+        "同属性"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/雨果"
+    },
+    {
+      "id": 1301,
+      "name": "奥菲丝&「鬼火」",
+      "role": 1,
+      "element": 201,
+      "group": "奥波勒小队",
+      "feature": "后台追加",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 0,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 9,
+      "source": "https://wiki.biligame.com/zzz/奥菲丝&「鬼火」"
+    },
+    {
+      "id": 1311,
+      "name": "耀嘉音",
+      "role": 4,
+      "element": 205,
+      "group": "天琴座",
+      "feature": "快速支援",
+      "conditions": [
+        "1",
+        "3",
+        "6"
+      ],
+      "field": 0,
+      "needs": [
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "增伤",
+        "治疗"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/耀嘉音"
+    },
+    {
+      "id": 1321,
+      "name": "伊芙琳",
+      "role": 1,
+      "element": 201,
+      "group": "天琴座",
+      "feature": "连携输出",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/伊芙琳"
+    },
+    {
+      "id": 1331,
+      "name": "薇薇安",
+      "role": 3,
+      "element": 205,
+      "group": "反舌鸟",
+      "feature": "后台异常",
+      "conditions": [
+        "3",
+        "同属性"
+      ],
+      "field": 0,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/薇薇安"
+    },
+    {
+      "id": 1341,
+      "name": "照",
+      "role": 5,
+      "element": 202,
+      "group": "坎卜斯黑枝",
+      "feature": "防护支援",
+      "conditions": [
+        "1",
+        "3",
+        "4"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "冰"
+      ],
+      "gives": [
+        "护盾",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/照"
+    },
+    {
+      "id": 1361,
+      "name": "「扳机」",
+      "role": 2,
+      "element": 203,
+      "group": "奥波勒小队",
+      "feature": "后台击破",
+      "conditions": [
+        "1",
+        "同属性"
+      ],
+      "field": 0,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/「扳机」"
+    },
+    {
+      "id": 1371,
+      "name": "仪玄",
+      "role": 6,
+      "element": 205,
+      "group": "云岿山",
+      "feature": "贯穿输出",
+      "conditions": [
+        "2",
+        "4",
+        "5"
+      ],
+      "field": 2,
+      "needs": [
+        "贯穿",
+        "增伤",
+        "喧响",
+        "以太"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/仪玄"
+    },
+    {
+      "id": 1381,
+      "name": "零号·安比",
+      "role": 1,
+      "element": 203,
+      "group": "奥波勒小队",
+      "feature": "追加输出",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/零号·安比"
+    },
+    {
+      "id": 1391,
+      "name": "橘福福",
+      "role": 2,
+      "element": 201,
+      "group": "云岿山",
+      "feature": "喧响支援",
+      "conditions": [
+        "1",
+        "6"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "喧响",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/橘福福"
+    },
+    {
+      "id": 1401,
+      "name": "爱丽丝",
+      "role": 3,
+      "element": 200,
+      "group": "怪啖屋",
+      "feature": "强击紊乱",
+      "conditions": [
+        "3",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/爱丽丝"
+    },
+    {
+      "id": 1411,
+      "name": "柚叶",
+      "role": 4,
+      "element": 200,
+      "group": "怪啖屋",
+      "feature": "异常支援",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "精通",
+        "异常",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/柚叶"
+    },
+    {
+      "id": 1431,
+      "name": "叶瞬光",
+      "role": 1,
+      "element": 200,
+      "group": "云岿山",
+      "feature": "物理爆发",
+      "conditions": [
+        "4",
+        "5"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/叶瞬光"
+    },
+    {
+      "id": 1451,
+      "name": "卢西娅",
+      "role": 4,
+      "element": 205,
+      "group": "怪啖屋",
+      "feature": "命破支援",
+      "conditions": [
+        "2",
+        "6"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "贯穿",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/卢西娅"
+    },
+    {
+      "id": 1461,
+      "name": "「席德」",
+      "role": 1,
+      "element": 203,
+      "group": "奥波勒小队",
+      "feature": "双强攻",
+      "conditions": [
+        "1"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/「席德」"
+    },
+    {
+      "id": 1471,
+      "name": "般岳",
+      "role": 6,
+      "element": 201,
+      "group": "云岿山",
+      "feature": "火系命破",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "贯穿",
+        "增伤",
+        "喧响",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/般岳"
+    },
+    {
+      "id": 1481,
+      "name": "琉音",
+      "role": 2,
+      "element": 200,
+      "group": "坎卜斯黑枝",
+      "feature": "物理击破",
+      "conditions": [
+        "1",
+        "6"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/琉音"
+    },
+    {
+      "id": 1491,
+      "name": "千夏",
+      "role": 4,
+      "element": 200,
+      "group": "妄想天使",
+      "feature": "攻击支援",
+      "conditions": [
+        "1",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "攻击",
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/千夏"
+    },
+    {
+      "id": 1501,
+      "name": "爱芮",
+      "role": 3,
+      "element": 205,
+      "group": "妄想天使",
+      "feature": "以太异常",
+      "conditions": [
+        "2",
+        "4",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/爱芮"
+    },
+    {
+      "id": 1511,
+      "name": "南宫羽",
+      "role": 2,
+      "element": 205,
+      "group": "妄想天使",
+      "feature": "异常击破",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤",
+        "以太"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/南宫羽"
+    },
+    {
+      "id": 1521,
+      "name": "希希芙",
+      "role": 1,
+      "element": 203,
+      "group": "都市秩序部",
+      "feature": "电系协同",
+      "conditions": [
+        "2",
+        "同属性"
+      ],
+      "field": 1,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/希希芙"
+    },
+    {
+      "id": 1531,
+      "name": "星徽·比利",
+      "role": 6,
+      "element": 200,
+      "group": "狡兔屋",
+      "feature": "物理命破",
+      "conditions": [
+        "2",
+        "4",
+        "5"
+      ],
+      "field": 2,
+      "needs": [
+        "贯穿",
+        "增伤",
+        "喧响"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://wiki.biligame.com/zzz/%E6%98%9F%E5%BE%BD%C2%B7%E6%AF%94%E5%88%A9"
+    },
+    {
+      "id": 1541,
+      "name": "普罗米娅",
+      "role": 3,
+      "element": 202,
+      "group": "坎卜斯黑枝",
+      "feature": "冰系异常",
+      "conditions": [
+        "3",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 12,
+      "source": "https://baike.mihoyo.com/zzz/wiki/content/1926/detail"
+    },
+    {
+      "id": 1561,
+      "name": "维琳娜",
+      "role": 3,
+      "element": 204,
+      "group": "外务筹策局",
+      "feature": "风系异常",
+      "conditions": [
+        "3",
+        "同属性"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/%E7%BB%B4%E7%90%B3%E5%A8%9C"
+    },
+    {
+      "id": 1581,
+      "name": "蕾米埃尔",
+      "role": 3,
+      "element": 300,
+      "group": "达识结社",
+      "feature": "流明异常",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://baike.mihoyo.com/zzz/wiki/content/2076/detail?mhy_presentation_style=fullscreen&visit_device=pc"
+    },
+    {
+      "id": 1591,
+      "name": "希格莉德",
+      "role": 1,
+      "element": 202,
+      "group": "空域巡戍局",
+      "feature": "冰系直伤",
+      "conditions": [
+        "2",
+        "4"
+      ],
+      "field": 2,
+      "needs": [
+        "攻击",
+        "减防",
+        "穿透",
+        "增伤",
+        "喧响",
+        "冰"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 14,
+      "source": "https://zzz.gachabase.net/agents/1591/sigrid/release?lang=chs"
+    },
+    {
+      "id": 1611,
+      "name": "克拉蕾",
+      "role": 7,
+      "element": 203,
+      "group": "弗林特工坊",
+      "feature": "电系锋御",
+      "conditions": [
+        "2",
+        "7",
+        "同属性"
+      ],
+      "field": 2,
+      "needs": [
+        "防御",
+        "锐暴",
+        "减防",
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 14,
+      "source": "https://wiki.biligame.com/zzz/克拉蕾"
+    },
+    {
+      "id": 1621,
+      "name": "洛克茜",
+      "role": 2,
+      "element": 204,
+      "group": "弗林特工坊",
+      "feature": "风系击破",
+      "conditions": [
+        "1",
+        "6",
+        "7"
+      ],
+      "field": 1,
+      "needs": [
+        "增伤"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://wiki.biligame.com/zzz/洛克茜"
+    },
+    {
+      "id": 1641,
+      "name": "菲欧妮",
+      "role": 3,
+      "element": 201,
+      "group": "坎卜斯黑枝",
+      "feature": "火系异常",
+      "conditions": [
+        "3",
+        "同阵营"
+      ],
+      "field": 2,
+      "needs": [
+        "精通",
+        "异常",
+        "攻击",
+        "减防",
+        "增伤",
+        "火"
+      ],
+      "gives": [
+        "招架"
+      ],
+      "base": 10,
+      "source": "https://zzz.gachabase.net/agents/1641/phoenix/release/3.3.0/20245314?lang=chs"
+    }
+  ],
+  "guides": [
+    {
+      "members": [
+        1241,
+        1481,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/朱鸢",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1081,
+        1011,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/妮可",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1021,
+        1481,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/猫又",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1021,
+        1011,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/猫又",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1041,
+        1571,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/11号",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1041,
+        1101,
+        1151
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/珂蕾妲",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1551,
+        1571,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/诺姆",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1551,
+        1011,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/佩洛伊斯",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1261,
+        1561,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/维琳娜",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1261,
+        1271,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/简",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1181,
+        1221,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/格莉丝",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1181,
+        1111,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/格莉丝",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1631,
+        1621,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/赛维里安",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1631,
+        1571,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/赛维里安",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1041,
+        1161,
+        1071
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/凯撒",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1281,
+        1071,
+        1151
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/凯撒",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1091,
+        1221,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/柚叶",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1221,
+        1181,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/柳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1201,
+        1011,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/悠真",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1381,
+        1351,
+        1151
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/零号·安比",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1441,
+        1421,
+        1351
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/真斗",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1281,
+        1171,
+        1151
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/派派",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1081,
+        1481,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/比利",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1061,
+        1481,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/可琳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1061,
+        1141,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/可琳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1111,
+        1181,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/安东",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1111,
+        1011,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/安东",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1281,
+        1331,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/派派",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1371,
+        1421,
+        1391
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/潘引壶",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1441,
+        1481,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/真斗",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1051,
+        1141,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/卢西娅",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1051,
+        1481,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/伊德海莉",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1091,
+        1141,
+        1131
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/雅",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1321,
+        1101,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/珂蕾妲",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1191,
+        1141,
+        1131
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/艾莲",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1171,
+        1561,
+        1581
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/蕾米埃尔",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1261,
+        1171,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/柏妮思",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1191,
+        1141,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/艾莲",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1201,
+        1251,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/青衣",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1611,
+        1621,
+        1211
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/洛克茜",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1241,
+        1251,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/青衣",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1291,
+        1161,
+        1141
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/雨果",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1291,
+        1481,
+        1141
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/雨果",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1381,
+        1361,
+        1301
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/零号·安比",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1301,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/奥菲丝%26鬼火",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1321,
+        1481,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/琉音",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1521,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/耀嘉音",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1321,
+        1161,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/伊芙琳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1401,
+        1331,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/爱丽丝",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1541,
+        1331,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/普罗米娅",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1431,
+        1481,
+        1341
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/琉音",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1521,
+        1341
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/照",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1521,
+        1361
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/希希芙",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1371,
+        1391,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/橘福福",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1371,
+        1391,
+        1421
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/仪玄",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1381,
+        1391,
+        1311
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/橘福福",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1401,
+        1261,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/柚叶",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1431,
+        1481,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/叶瞬光",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1471,
+        1481,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/般岳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1521,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/希希芙",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1461,
+        1301,
+        1361
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/席德",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1471,
+        1391,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/般岳",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1501,
+        1511,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/南宫羽",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1501,
+        1011,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/爱芮",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1541,
+        1511,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/普罗米娅",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1531,
+        1481,
+        1451
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/星徽·比利",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1531,
+        1351,
+        1421
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/星徽·比利",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1501,
+        1561,
+        1581
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/蕾米埃尔",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1591,
+        1621,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/希格莉德",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1591,
+        1571,
+        1491
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/希格莉德",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1551,
+        1621,
+        1031
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/洛克茜",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1641,
+        1561,
+        1581
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/菲欧妮",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1641,
+        1561,
+        1411
+      ],
+      "url": "https://zzz.gg/zh-hans/characters/菲欧妮",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1601,
+        1571,
+        1661
+      ],
+      "url": "https://www.taptap.cn/moment/877438319435186852",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1601,
+        1621,
+        1661
+      ],
+      "url": "https://www.taptap.cn/moment/877438319435186852",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1061,
+        1351,
+        1151
+      ],
+      "url": "https://wiki.biligame.com/zzz/%E5%8F%AF%E7%90%B3%E5%A8%81%E5%85%8B%E6%96%AF",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1221,
+        1281,
+        1151
+      ],
+      "url": "https://wiki.biligame.com/zzz/%E6%9F%B3",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1221,
+        1281,
+        1071
+      ],
+      "url": "https://wiki.biligame.com/zzz/%E6%9F%B3",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1041,
+        1121,
+        1151
+      ],
+      "url": "https://wiki.biligame.com/zzz/%E3%80%8C11%E5%8F%B7%E3%80%8D",
+      "grade": "推荐",
+      "note": ""
+    },
+    {
+      "members": [
+        1601,
+        1361,
+        1661
+      ],
+      "url": "https://www.taptap.cn/moment/877438319435186852",
+      "grade": "替代",
+      "note": "注意扳机额外能力条件"
+    },
+    {
+      "members": [
+        1601,
+        1661,
+        1211
+      ],
+      "url": "https://www.miyoushe.com/planet/article/79908448",
+      "grade": "备选",
+      "note": "丽娜潜能激发后优先考虑"
+    },
+    {
+      "members": [
+        1261,
+        1181,
+        1271
+      ],
+      "url": "https://news.17173.com/content/09102024/010008161.shtml",
+      "grade": "条件",
+      "note": "格莉丝已成型时可尝试"
+    },
+    {
+      "members": [
+        1111,
+        1181,
+        1011
+      ],
+      "url": "https://news.17173.com/content/05252024/064505411.shtml",
+      "grade": "条件",
+      "note": "早期测试服方案，格莉丝站场、安东打失衡爆发"
+    }
+  ],
+  "references": [
+    "https://www.enjoygm.com/zh-TW/blog/zenless-zone-zero/zzz-v3-4-dps-tier-list",
+    "https://www.taptap.cn/moment/877610818592571402"
+  ],
+  "game_version": "3.4"
+}

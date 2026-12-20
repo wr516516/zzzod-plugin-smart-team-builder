@@ -1,4 +1,4 @@
-"""只读访问当前实例的养成快照和预备编队。"""
+"""只读访问当前实例的养成快照。"""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -26,6 +26,7 @@ class Options:
     goals: list[Goal]
     minimum: int
     excluded: frozenset[int]
+    potential: bool = False
 
 
 class TeamConfig(ApplicationConfig):
@@ -44,11 +45,12 @@ class TeamConfig(ApplicationConfig):
                                   resist if resist in ELEMENTS else 0))
         skip = self.get('excluded', [])
         excluded = frozenset(number(x) for x in skip) if isinstance(skip, list) else frozenset()
-        return Options(goals or [Goal()], max(1, number(self.get('minimum'), 60)), excluded)
+        return Options(goals or [Goal()], max(1, number(self.get('minimum'), 60)), excluded,
+                       self.get('potential', False) is True)
 
     def remember(self, options: Options) -> None:
         self.data = {'goals': [asdict(g) for g in options.goals], 'minimum': options.minimum,
-                     'excluded': sorted(options.excluded)}
+                     'excluded': sorted(options.excluded), 'potential': options.potential}
         self.save()
 
 
@@ -56,10 +58,15 @@ class TeamConfig(ApplicationConfig):
 class Source:
     roster: Roster
     agents: dict[int, str]
-    presets: dict[frozenset[int], int]
+    database: Path | None = None
 
     def calculate(self, options: Options) -> list[Plan]:
-        return recommend(self.roster, options.goals, options.minimum, options.excluded, set(self.presets))
+        db = None
+        if options.potential and self.database and self.database.is_file():
+            from .potential import read_db
+            db = read_db(self.database)
+        return recommend(self.roster, options.goals, options.minimum, options.excluded,
+                         potential=options.potential, db=db)
 
 
 def load(ctx: ZContext, instance: int) -> Source:
@@ -69,10 +76,4 @@ def load(ctx: ZContext, instance: int) -> Source:
     roster = read_snapshot(local if local.is_file() else shared)
     by_name = {canonical(a.value.agent_name): a.value.agent_id for a in AgentEnum}
     agents = {m.uid: by_name[canonical(m.name)] for m in roster.members if canonical(m.name) in by_name}
-    ids = {key: uid for uid, key in agents.items()}
-    presets = {}
-    for team in ctx.team_config.team_list:
-        members = frozenset(ids[key] for key in team.agent_id_list if key in ids)
-        if len(members) == 3:
-            presets.setdefault(members, team.idx + 1)
-    return Source(roster, agents, presets)
+    return Source(roster, agents, local.parent / 'cultivation.json')

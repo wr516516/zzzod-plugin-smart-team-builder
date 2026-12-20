@@ -159,11 +159,11 @@ def parse_snapshot(raw_text: str) -> tuple[Roster, dict]:
             assets[label] = number(qty, 10**14)
     stats = [f'已拥有代理人  {len(members)} 位', f'核心映射  {len(mapped)}/{len(members)}']
     stats.extend(f'{label}  {qty:,}' for label, qty in assets.items())
-    scores = [disc_score(m.discs) for m in members.values() if m.discs is not None]
+    scores = [disc_score(m.discs, m.role, m.element, m.uid) for m in members.values() if m.discs is not None]
     if scores:
         # 未采集的角色以样本均值作中性估计，明确空盘才计零。
         neutral = round(sum(scores) / len(scores))
-        members = {uid: replace(m, disc_bonus=disc_score(m.discs) if m.discs is not None else neutral)
+        members = {uid: replace(m, disc_bonus=disc_score(m.discs, m.role, m.element, m.uid) if m.discs is not None else neutral)
                    for uid, m in members.items()}
     roster = Roster(sorted(members.values(), key=lambda m: (-m.level, -m.power, m.uid)), stamp,
                     account[-4:], skipped, account, nickname, account_level, '    ·    '.join(stats))
@@ -188,20 +188,40 @@ class Team:
     training: int
     synergy: int
     affinity: int
-    preset: int
+    active: tuple[str, ...]
     style: str
+    potential: bool = False
+    matches: tuple[tuple[str, int], ...] = ()
+
+    tags: tuple[str, ...] = ()
+    guide: str = ''
+    url: str = ''
+    priority: tuple[str, ...] = ()
 
     @property
     def score(self) -> int:
-        return self.training + self.synergy + self.affinity + self.preset
+        if self.potential:
+            return sum(value for _, value in self.matches) + self.affinity
+        return (self.training + self.synergy + self.affinity + 3 * len(self.active)
+                + sum(points for _, points in self.matches))
 
     @property
     def reason(self) -> str:
-        parts = [self.style, f'练度 {self.training}', f'搭配 +{self.synergy}']
+        if self.potential:
+            parts = [self.style, *self.tags]
+            if self.active:
+                parts.append('额外能力 ' + '、'.join(self.active))
+            if self.guide:
+                parts.append('攻略' + self.guide)
+            if self.affinity:
+                parts.append(f'敌方属性 {self.affinity:+d}')
+            return '  ·  '.join(parts)
+        parts = [self.style, '同练度培养' if self.potential else f'练度 {self.training}', f'搭配 +{self.synergy}']
         if self.affinity:
             parts.append(f'属性 {self.affinity:+d}')
-        if self.preset:
-            parts.append(f'已有编队 +{self.preset}')
+        if self.active:
+            parts.append(f'额外能力 +{3 * len(self.active)}（{"、".join(self.active)}）')
+        parts.extend(f'{label} +{points}' for label, points in self.matches)
         return '  ·  '.join(parts)
 
 
@@ -220,8 +240,65 @@ def affinity(member: Member, partner: Member | None, goal: Goal) -> int:
     return 0
 
 
+# 仅登记已核对的角色。阵营成员表可比已实现的能力条件更广。
+FACTIONS = ((1011, 1031, 1081, 1021), (1111, 1121, 1181, 1101),
+            (1151, 1281, 1071, 1351, 1171, 1161), (1261, 1271, 1241, 1251),
+            (1131, 1221, 1091, 1201), (1061, 1141, 1191, 1211))
+ALLIES = {uid: frozenset(group) for group in FACTIONS for uid in group}
+STANDARD = {1011, 1031, 1081, 1111, 1121, 1181, 1151, 1281, 1271, 1131, 1061}
+
+
+def activates(m: Member, other: Member) -> bool:
+    same = bool(m.element and m.element == other.element)
+    ally = other.uid in ALLIES.get(m.uid, ())
+    if m.uid == 1551:  # 佩洛伊斯
+        return other.role in (2, 4)
+    if m.uid == 1601:  # 挽昼
+        return other.role in (2, 5, 7)
+    if m.uid == 1661:  # 知更鸟
+        return other.role in (2, 7)
+    if m.uid == 1571:  # 诺姆，仅计已确认的职业条件
+        return other.role in (1, 6)
+    if m.uid == 1421:  # 潘引壶
+        return other.role == 6
+    if m.uid == 1261:  # 简
+        return other.role == 3 or ally
+    if m.uid == 1221:  # 柳
+        return other.role == 3 or same
+    if m.uid == 1351:  # 波可娜
+        return other.role == 1 or ally
+    return m.uid in STANDARD and (same or ally)
+
+
+# 按增益受益者与提供者匹配。分值用于比较阵容，不是伤害百分比。
+ROLE_SUPPORT = {
+    (7, 1661): ('知更鸟·锋御增益', 16),
+    (6, 1421): ('潘引壶·贯穿力', 12),
+    (3, 1271): ('赛斯·异常精通', 8),
+}
+CARRY_SUPPORT = {
+    (1601, 1571): ('诺姆·主动连携', 8),
+}
+
+
+def support_matches(main: Member, a: Member, b: Member) -> tuple[tuple[str, int], ...]:
+    matches = []
+    for helper in (a, b):
+        match = CARRY_SUPPORT.get((main.uid, helper.uid)) or ROLE_SUPPORT.get((main.role, helper.uid))
+        if helper.uid == 1031 and main.element == helper.element == 205:
+            match = ('妮可·以太增伤', 6)
+        if match:
+            matches.append(match)
+    return tuple(matches)
+
+
 def candidates(pool: list[Member], goal: Goal, reserved: set[int],
-               bits: dict[int, int], presets: set[frozenset[int]]) -> list[Team]:
+               bits: dict[int, int], potential: bool = False, db=None) -> list[Team]:
+    if potential:
+        from .potential import assess, read_db
+        return assess(pool, goal, reserved, bits, db or read_db())
+    triggers = {m.uid: sum(bits[o.uid] for o in pool if o.uid != m.uid and activates(m, o))
+                for m in pool}
     choices: dict[int, Team] = {}
     helpers = [m for m in pool if m.role not in CARRIES]
     anomaly = [m for m in pool if m.role == 3 and m.uid not in reserved]
@@ -235,13 +312,13 @@ def candidates(pool: list[Member], goal: Goal, reserved: set[int],
             if a.role == b.role == 3:
                 continue
             # 让击破或第二位异常靠前，支援靠后。顺序只用于展示。
-            if b.role in (2, 3) or a.role == 4 and b.role == 5:
+            if b.role == 3 or (a.role != 3 and (b.role == 2 or a.role == 4 and b.role == 5)):
                 a, b = b, a
             mask = bits[main.uid] | bits[a.uid] | bits[b.uid]
             if a.role == 3:
                 different = main.element != a.element and {main.element, a.element} != {204, 300}
                 style = '异色双异常' if different else '双异常'
-                bonus = (36 if different else 12) + (8 if b.role in (4, 5) else 0)
+                bonus = (30 if different else 12) + (4 if b.role in (4, 5) else 0)
                 element = affinity(main, a, goal) + int(affinity(a, main, goal) / 2)
             else:
                 element = affinity(main, None, goal)
@@ -252,10 +329,12 @@ def candidates(pool: list[Member], goal: Goal, reserved: set[int],
                 else:
                     style, bonus = '支援＋防护', 30 if main.role == 3 else 24
             if main.element and main.element in (a.element, b.element):
-                bonus += 5
-            training = main.power + (a.power + b.power) // 2
-            familiar = 10 if frozenset((main.uid, a.uid, b.uid)) in presets else 0
-            team = Team((main, a, b), mask, training, bonus, element, familiar, style)
+                bonus += 2
+            training = 0 if potential else main.power + (a.power + b.power) // 2
+            people = (main, a, b)
+            active = tuple(m.name for m in people if triggers[m.uid] & mask)
+            team = Team(people, mask, training, bonus, element, active, style, potential,
+                        support_matches(main, a, b))
             if mask not in choices or team.score > choices[mask].score:
                 choices[mask] = team
     return sorted(choices.values(), key=lambda x: -x.score)
@@ -265,12 +344,15 @@ Plan = tuple[Team, ...]
 
 
 def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
-              excluded: frozenset[int] = frozenset(), presets: set[frozenset[int]] | None = None) -> list[Plan]:
+              excluded: frozenset[int] = frozenset(), *, potential: bool = False, db=None) -> list[Plan]:
     if not 1 <= len(goals) <= 3:
         raise ValueError('请选择一到三支队伍。')
     if any(g.weak and g.weak == g.resist for g in goals):
         raise ValueError('同一队的弱点与抗性不能相同。')
-    pool = [m for m in roster.members if m.level >= minimum and m.uid not in excluded]
+    pool = [m for m in roster.members if (potential or m.level >= minimum) and m.uid not in excluded]
+    if potential:
+        # 快照默认按练度排列，同分时也不能由练度决定顺序。
+        pool.sort(key=lambda m: m.uid)
     locks = [g.carry for g in goals if g.carry]
     if len(locks) != len(set(locks)):
         raise ValueError('有两队指定了同一位主输出，请更换其中一位。')
@@ -284,7 +366,7 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
     cache: dict[Goal, list[Team]] = {}
     for g in goals:
         if g not in cache:
-            cache[g] = candidates(pool, g, set(locks), bits, presets or set())
+            cache[g] = candidates(pool, g, set(locks), bits, potential, db)
     # 先分配受限关卡。每层保留一批不同的角色集合，避免重复比较相同剩余阵容。
     order = sorted(range(len(goals)), key=lambda i: (len(cache[goals[i]]), not goals[i].weak))
     helper_bits = sum(bits[m.uid] for m in pool if m.role not in CARRIES)
@@ -306,7 +388,9 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
                     continue
                 new_used = used | team.mask
                 # 每队至少一名辅助。辅助不足时，剩下的空位只能由双异常补齐。
-                if needed:
+                if needed and potential and (damage_bits & ~new_used).bit_count() < needed:
+                    continue
+                if needed and not potential:
                     helpers_left = (helper_bits & ~new_used).bit_count()
                     pairs = max(0, 2 * needed - helpers_left)
                     if helpers_left < needed or (damage_bits & ~new_used).bit_count() < needed + pairs:

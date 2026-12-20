@@ -12,6 +12,7 @@ plugin_data/
 config/
 *.json
 !smart_team_builder/plugin.json
+!smart_team_builder/cultivation.json
 *.yml
 !smart_team_builder/screen_info/smart_team_editor.yml
 *.png

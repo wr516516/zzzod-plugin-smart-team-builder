@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from one_dragon.utils import os_utils
+from one_dragon_qt.services.app_setting.app_setting_provider import GroupIdMixin
+from one_dragon_qt.widgets.vertical_scroll_interface import VerticalScrollInterface
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
@@ -29,10 +32,6 @@ from qfluentwidgets import (
     StrongBodyLabel,
     SubtitleLabel,
 )
-
-from one_dragon.utils import os_utils
-from one_dragon_qt.services.app_setting.app_setting_provider import GroupIdMixin
-from one_dragon_qt.widgets.vertical_scroll_interface import VerticalScrollInterface
 from zzz_od.game_data.agent import AgentEnum
 
 from . import const
@@ -109,6 +108,10 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.record.setWordWrap(True)
         self.record.setTextFormat(Qt.TextFormat.PlainText)
         record.addWidget(self.record, 1)
+        from .culture_ui import manage
+        self.data_btn = PushButton('培养数据库')
+        self.data_btn.clicked.connect(lambda: manage(self))
+        record.addWidget(self.data_btn)
         self.details = PushButton('驱动盘明细')
         self.details.clicked.connect(self.show_gear)
         record.addWidget(self.details)
@@ -128,6 +131,10 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.count = ComboBox()
         self.count.addItems(['1 队', '2 队', '3 队'])
         self.count.currentIndexChanged.connect(self.changed)
+        self.mode = ComboBox()
+        self.mode.addItems(['当前装备', '培养价值'])
+        self.mode.setToolTip('培养价值按同等练度比较阵容，忽略最低等级、技能、影画、音擎和驱动盘。')
+        self.mode.currentIndexChanged.connect(self.changed)
         self.minimum = SpinBox()
         self.minimum.setRange(1, 60)
         self.minimum.setFixedWidth(144)
@@ -136,6 +143,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.exclude_btn.clicked.connect(self.choose_exclusions)
         self.generate = PrimaryPushButton('生成配队')
         self.generate.clicked.connect(self.compute)
+        bar.addWidget(self.mode)
         bar.addWidget(self.count)
         bar.addSpacing(6)
         bar.addWidget(BodyLabel('最低等级'))
@@ -244,6 +252,8 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         carries = [m for m in roster.members if m.role in CARRIES]
         self.leads = [0, *[m.uid for m in carries]]
         self.exclude = set(opts.excluded) & {m.uid for m in roster.members}
+        self.mode.setCurrentIndex(int(opts.potential))
+        self.minimum.setEnabled(not opts.potential)
         self.minimum.setValue(opts.minimum)
         self.count.setCurrentIndex(len(opts.goals)-1)
         lost = False
@@ -283,6 +293,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         dialog.deleteLater()
 
     def changed(self) -> None:
+        self.minimum.setEnabled(self.mode.currentIndex() == 0)
         if self.updating:
             return
         for i, (row, _, _, _) in enumerate(self.rows):
@@ -348,7 +359,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         goals = [Goal(self.leads[main.currentIndex()], self.elements[weak.currentIndex()],
                       self.elements[resist.currentIndex()])
                  for _, main, weak, resist in self.rows[:self.count.currentIndex()+1]]
-        options = Options(goals, self.minimum.value(), frozenset(self.exclude))
+        options = Options(goals, self.minimum.value(), frozenset(self.exclude), self.mode.currentIndex() == 1)
         self.clear_result('')
         try:
             plans = self.source.calculate(options)
@@ -368,6 +379,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.selector.setVisible(True)
         self.copy_btn.setEnabled(True)
         self.append_btn.setEnabled(True)
+        self.generated_goals = goals
         self.plans = plans
         self.render()
 
@@ -385,14 +397,16 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         header = QHBoxLayout()
         header.addWidget(StrongBodyLabel(f'第 {n} 队    ·    {team.score} 分'))
         header.addStretch()
-        preset = self.source.presets.get(frozenset(m.uid for m in team.people))
-        header.addWidget(CaptionLabel(f'与预备编队 {preset} 成员相同' if preset else '新组合'))
+        if team.potential:
+            from .culture_ui import actions
+            actions(self, header, n, team)
         box.addLayout(header)
         members = QHBoxLayout()
         for i, member in enumerate(team.people):
             members.addWidget(self.member_widget(member, i == 0), 1)
         box.addLayout(members)
         reason = CaptionLabel(team.reason)
+        reason.setTextFormat(Qt.TextFormat.PlainText)
         reason.setWordWrap(True)
         box.addWidget(reason)
         return card
