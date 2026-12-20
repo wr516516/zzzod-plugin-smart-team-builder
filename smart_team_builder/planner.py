@@ -1,0 +1,335 @@
+"""离线配队。分数只表示队伍之间的推荐顺序。"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, replace
+from itertools import combinations
+from pathlib import Path
+
+from .equipment import Disc, disc_info, disc_score, parse_discs
+
+ROLES = {1: '强攻', 2: '击破', 3: '异常', 4: '支援', 5: '防护', 6: '命破', 7: '锋御'}
+ELEMENTS = {200: '物理', 201: '火', 202: '冰', 203: '电', 204: '风', 205: '以太', 300: '流明'}
+CARRIES = {1, 3, 6, 7}
+
+
+@dataclass(frozen=True)
+class Member:
+    uid: int
+    name: str
+    role: int
+    element: int
+    level: int
+    rank: int
+    weapon: int
+    skill: int
+    signature: bool
+    discs: tuple[Disc, ...] | None = None
+    disc_bonus: int = 0
+
+    @property
+    def power(self) -> int:
+        return self.level + self.weapon // 3 + self.skill + 2 * self.rank + 4 * self.signature + self.disc_bonus
+
+    @property
+    def description(self) -> str:
+        return f'{ELEMENTS.get(self.element, "未知")} · {ROLES[self.role]} · {self.level}级'
+
+
+@dataclass
+class Roster:
+    members: list[Member]
+    time: str
+    suffix: str
+    skipped: int = 0
+    account: str = ''
+    nickname: str = ''
+    account_level: int = 0
+    overview: str = ''
+
+    @property
+    def gear_summary(self) -> str:
+        known = [m.discs for m in self.members if m.discs is not None]
+        discs = f'{sum(map(len, known))} 件 · 已查 {len(known)}/{len(self.members)} 人' if known else '未采集'
+        return f'驱动盘  {discs}'
+
+    def gear_text(self) -> str:
+        lines = [self.gear_summary, '', '已装备驱动盘']
+        for member in self.members:
+            lines.extend(['', f'【{member.name}】  {member.description}', disc_info(member, detail=True)])
+        return '\n'.join(lines)
+
+
+def number(value: object, limit: int = 99999999) -> int:
+    try:
+        return max(0, min(int(str(value)), limit))
+    except (ValueError, TypeError):
+        return 0
+
+
+def read_snapshot(path: Path) -> Roster:
+    if not path.is_file():
+        raise ValueError('当前实例还没有快照，请从剪贴板、JSON 文件或粘贴框导入。')
+    try:
+        raw = path.read_text(encoding='utf-8-sig')
+    except (OSError, UnicodeError) as exc:
+        raise ValueError('快照无法读取，请重新导入。') from exc
+    return parse_snapshot(raw)[0]
+
+
+MATERIALS = {'丁尼': '10', '资深调查员记录': '300003', '音擎能源模块': '301003', '「仓鼠笼」访问器': '100941'}
+MAX_JSON = 8 * 1024 * 1024
+
+
+def parse_snapshot(raw_text: str) -> tuple[Roster, dict]:
+    text = raw_text.strip().lstrip('\ufeff').strip()
+    if not text:
+        raise ValueError('内容为空，请先复制养成采集器导出的快照 JSON。')
+    if len(text) > MAX_JSON:
+        raise ValueError('快照过大，请选择官方养成指南采集器导出的 JSON。')
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f'JSON 格式错误，请检查第 {exc.lineno} 行第 {exc.colno} 列。') from exc
+    except (RecursionError, ValueError) as exc:
+        raise ValueError('JSON 内容异常，请重新导出快照。') from exc
+    if not isinstance(data, dict) or data.get('schema') not in (None, '', 'cultivate_snapshot_v1'):
+        raise ValueError('不支持这份快照，请使用养成规划插件的 v1 快照。')
+    if not isinstance(data.get('avatars'), list):
+        raise ValueError('快照缺少代理人列表，请重新导入。')
+    if len(data['avatars']) > 500:
+        raise ValueError('角色列表异常，请检查快照。')
+    members: dict[int, Member] = {}
+    saved: list[dict] = []
+    skipped = 0
+    for raw in data['avatars']:
+        if not isinstance(raw, dict) or raw.get('unlocked', raw.get('unlock')) not in (True, 1, '1', 'true'):
+            continue
+        if raw.get('is_teaser') in (True, 1, '1', 'true'):
+            continue
+        uid = number(raw.get('avatar_id') or raw.get('id'))
+        name = str(raw.get('name') or raw.get('name_mi18n') or raw.get('full_name') or raw.get('full_name_mi18n') or '').strip()
+        role = number(raw.get('profession') or raw.get('avatar_profession'))
+        level = number(raw.get('level'), 60)
+        if not uid or not name or role not in ROLES or not level:
+            skipped += 1
+            continue
+        if len(name) > 64:
+            raise ValueError('快照中的代理人名字异常，请重新导出。')
+        gear = raw.get('equipped_weapon') or raw.get('weapon')
+        gear = gear if isinstance(gear, dict) else {}
+        skills = raw.get('skills')
+        if isinstance(skills, list):
+            skills = {str(entry['skill_type']): entry['level'] for entry in skills
+                      if isinstance(entry, dict) and 'skill_type' in entry and 'level' in entry}
+        skills = {k: number(v, 16) for k, v in skills.items() if k.isdecimal()} if isinstance(skills, dict) else {}
+        values = list(skills.values())
+        skill = sum(number(v, 16) for v in values) // max(1, len(values))
+        wid = number(gear.get('weapon_id') or gear.get('id'))
+        member = Member(uid, name, role, number(raw.get('element_type')), level,
+                              number(raw.get('rank'), 6), number(gear.get('level'), 60),
+                              skill, bool(wid and wid == number(raw.get('signature_weapon_id'))), parse_discs(raw))
+        if uid in members:
+            if members[uid] != member:
+                raise ValueError('同一代理人存在互相冲突的练度，请重新导出。')
+            continue
+        members[uid] = member
+        saved.append({'avatar_id': uid, 'name': name, 'profession': role, 'level': level, 'unlocked': True,
+                      'element_type': members[uid].element, 'rank': members[uid].rank, 'skills': skills,
+                      'signature_weapon_id': number(raw.get('signature_weapon_id')),
+                      'equipped_weapon': {'weapon_id': wid, 'level': members[uid].weapon}})
+        if member.discs is not None:
+            saved[-1]['drive_discs'] = [disc.dump() for disc in member.discs]
+    if not members:
+        raise ValueError('没有读到已解锁且有等级的代理人，请确认快照属于当前账号。')
+    role_info = data.get('role') if isinstance(data.get('role'), dict) else {}
+    account = str(role_info.get('uid') or '').strip()[:40]
+    nickname = str(role_info.get('nickname') or '').strip()[:32]
+    account_level = number(role_info.get('level'), 100)
+    exported = str(data.get('exported_at') or '')[:45]
+    stamp = exported.replace('T', ' ')[:16] or '时间未知'
+    mapping = data.get('avatar_materials')
+    mapped = {str(k): {} for k in members if isinstance(mapping, dict) and str(k) in mapping}
+    inventory = data.get('inventory') if isinstance(data.get('inventory'), dict) else {}
+    named = data.get('inventory_by_name') if isinstance(data.get('inventory_by_name'), dict) else {}
+    assets = {}
+    for label, key in MATERIALS.items():
+        qty = named.get(label, inventory.get(key))
+        if qty is not None:
+            assets[label] = number(qty, 10**14)
+    stats = [f'已拥有代理人  {len(members)} 位', f'核心映射  {len(mapped)}/{len(members)}']
+    stats.extend(f'{label}  {qty:,}' for label, qty in assets.items())
+    scores = [disc_score(m.discs) for m in members.values() if m.discs is not None]
+    if scores:
+        # 未采集的角色以样本均值作中性估计，明确空盘才计零。
+        neutral = round(sum(scores) / len(scores))
+        members = {uid: replace(m, disc_bonus=disc_score(m.discs) if m.discs is not None else neutral)
+                   for uid, m in members.items()}
+    roster = Roster(sorted(members.values(), key=lambda m: (-m.level, -m.power, m.uid)), stamp,
+                    account[-4:], skipped, account, nickname, account_level, '    ·    '.join(stats))
+    # 仅保留计算和界面展示所需的字段，剪贴板中的其他信息不写入磁盘。
+    clean = {'schema': 'cultivate_snapshot_v1', 'exported_at': exported,
+             'role': {'uid': account, 'nickname': nickname, 'level': account_level},
+             'avatars': saved, 'avatar_materials': mapped, 'inventory_by_name': assets}
+    return roster, clean
+
+
+@dataclass(frozen=True)
+class Goal:
+    carry: int = 0
+    weak: int = 0
+    resist: int = 0
+
+
+@dataclass(frozen=True)
+class Team:
+    people: tuple[Member, Member, Member]
+    mask: int
+    training: int
+    synergy: int
+    affinity: int
+    preset: int
+    style: str
+
+    @property
+    def score(self) -> int:
+        return self.training + self.synergy + self.affinity + self.preset
+
+    @property
+    def reason(self) -> str:
+        parts = [self.style, f'练度 {self.training}', f'搭配 +{self.synergy}']
+        if self.affinity:
+            parts.append(f'属性 {self.affinity:+d}')
+        if self.preset:
+            parts.append(f'已有编队 +{self.preset}')
+        return '  ·  '.join(parts)
+
+
+def affinity(member: Member, partner: Member | None, goal: Goal) -> int:
+    element = member.element
+    anomaly = member.role == 3
+    # 参照一条龙式舆的染色处理。风异常不能从流明异常获得异色。
+    if anomaly and element in (204, 300):
+        if partner is None or (element == 204 and partner.element == 300):
+            return 0
+        element = partner.element
+    if element and element == goal.weak:
+        return 42 if anomaly else 32
+    if element and element == goal.resist:
+        return -50 if anomaly else -40
+    return 0
+
+
+def candidates(pool: list[Member], goal: Goal, reserved: set[int],
+               bits: dict[int, int], presets: set[frozenset[int]]) -> list[Team]:
+    choices: dict[int, Team] = {}
+    helpers = [m for m in pool if m.role not in CARRIES]
+    anomaly = [m for m in pool if m.role == 3 and m.uid not in reserved]
+    for main in pool:
+        if main.role not in CARRIES or (goal.carry and main.uid != goal.carry):
+            continue
+        if not goal.carry and main.uid in reserved:
+            continue
+        partners = helpers + ([m for m in anomaly if m.uid != main.uid] if main.role == 3 else [])
+        for a, b in combinations(partners, 2):
+            if a.role == b.role == 3:
+                continue
+            # 让击破或第二位异常靠前，支援靠后。顺序只用于展示。
+            if b.role in (2, 3) or a.role == 4 and b.role == 5:
+                a, b = b, a
+            mask = bits[main.uid] | bits[a.uid] | bits[b.uid]
+            if a.role == 3:
+                different = main.element != a.element and {main.element, a.element} != {204, 300}
+                style = '异色双异常' if different else '双异常'
+                bonus = (36 if different else 12) + (8 if b.role in (4, 5) else 0)
+                element = affinity(main, a, goal) + int(affinity(a, main, goal) / 2)
+            else:
+                element = affinity(main, None, goal)
+                if a.role == 2 and b.role in (4, 5):
+                    style, bonus = '击破＋辅助', 34 if main.role != 3 else 25
+                elif a.role == b.role:
+                    style, bonus = '双' + ROLES[a.role], 12 if a.role == 4 else 4
+                else:
+                    style, bonus = '支援＋防护', 30 if main.role == 3 else 24
+            if main.element and main.element in (a.element, b.element):
+                bonus += 5
+            training = main.power + (a.power + b.power) // 2
+            familiar = 10 if frozenset((main.uid, a.uid, b.uid)) in presets else 0
+            team = Team((main, a, b), mask, training, bonus, element, familiar, style)
+            if mask not in choices or team.score > choices[mask].score:
+                choices[mask] = team
+    return sorted(choices.values(), key=lambda x: -x.score)
+
+
+Plan = tuple[Team, ...]
+
+
+def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
+              excluded: frozenset[int] = frozenset(), presets: set[frozenset[int]] | None = None) -> list[Plan]:
+    if not 1 <= len(goals) <= 3:
+        raise ValueError('请选择一到三支队伍。')
+    if any(g.weak and g.weak == g.resist for g in goals):
+        raise ValueError('同一队的弱点与抗性不能相同。')
+    pool = [m for m in roster.members if m.level >= minimum and m.uid not in excluded]
+    locks = [g.carry for g in goals if g.carry]
+    if len(locks) != len(set(locks)):
+        raise ValueError('有两队指定了同一位主输出，请更换其中一位。')
+    if not set(locks) <= {m.uid for m in pool if m.role in CARRIES}:
+        raise ValueError('指定的主输出不在可用名单中，请检查账号、排除名单和等级。')
+    if len(pool) < 3 * len(goals):
+        raise ValueError(f'可用角色只有 {len(pool)} 人，至少需要 {3 * len(goals)} 人。请降低等级或减少队数。')
+    if sum(m.role in CARRIES for m in pool) < len(goals):
+        raise ValueError('主输出数量不足，请降低最低等级或调整排除名单。')
+    bits = {m.uid: 1 << i for i, m in enumerate(pool)}
+    cache: dict[Goal, list[Team]] = {}
+    for g in goals:
+        if g not in cache:
+            cache[g] = candidates(pool, g, set(locks), bits, presets or set())
+    # 先分配受限关卡。每层保留一批不同的角色集合，避免重复比较相同剩余阵容。
+    order = sorted(range(len(goals)), key=lambda i: (len(cache[goals[i]]), not goals[i].weak))
+    helper_bits = sum(bits[m.uid] for m in pool if m.role not in CARRIES)
+    anomaly_bits = sum(bits[m.uid] for m in pool if m.role == 3)
+    damage_bits = sum(bits.values()) ^ helper_bits
+    locked_anomaly = {m.uid for m in pool if m.uid in locks and m.role == 3}
+    beam: list[tuple[int, int, Plan]] = [(0, 0, ())]
+    for step, slot in enumerate(order):
+        final = step == len(order) - 1
+        later = order[step+1:]
+        needed = len(later)
+        forced = [goals[i].carry for i in later if goals[i].carry]
+        locked_pairs = sum(uid in locked_anomaly for uid in forced)
+        best: dict[object, tuple[int, int, Plan]] = {}
+        for total, used, picked in beam:
+            count = 0
+            for team in cache[goals[slot]]:
+                if team.mask & used:
+                    continue
+                new_used = used | team.mask
+                # 每队至少一名辅助。辅助不足时，剩下的空位只能由双异常补齐。
+                if needed:
+                    helpers_left = (helper_bits & ~new_used).bit_count()
+                    pairs = max(0, 2 * needed - helpers_left)
+                    if helpers_left < needed or (damage_bits & ~new_used).bit_count() < needed + pairs:
+                        continue
+                    if pairs > needed - len(forced) + locked_pairs:
+                        continue
+                    if (anomaly_bits & ~new_used).bit_count() < pairs + max(pairs, locked_pairs):
+                        continue
+                combo = (*picked, team)
+                key = tuple(sorted(t.mask for t in combo)) if final else new_used
+                score = total + team.score
+                if key not in best or score > best[key][0]:
+                    best[key] = (score, new_used, combo)
+                count += 1
+                if count >= (6 if final else 180 if step == 0 else 50):
+                    break
+        beam = sorted(best.values(), key=lambda entry: -entry[0])[:180]
+    if not beam:
+        raise ValueError('组不出符合条件的队伍。请增加击破、支援或防护角色，或减少队数。')
+    return [tuple(plan[order.index(i)] for i in range(len(goals)))
+            for _, _, plan in beam[:3]]
+
+
+def describe(plan: Plan) -> str:
+    return '\n'.join(f'第{i}队  ' + ' / '.join(f'{m.name}（{m.level}级）' for m in team.people)
+                     for i, team in enumerate(plan, 1))

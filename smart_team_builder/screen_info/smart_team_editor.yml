@@ -1,0 +1,100 @@
+screen_id: smart_team_editor
+screen_name: 自动配队-编辑
+app_id: smart_team_builder
+pc_alt: false
+area_list:
+- area_name: 返回
+  id_mark: false
+  pc_rect: [60, 17, 168, 91]
+  text: ''
+  goto_list: []
+- area_name: 底栏
+  id_mark: false
+  pc_rect: [1600, 990, 1850, 1049]
+  text: ''
+  goto_list: []
+- area_name: 滚动条
+  id_mark: false
+  pc_rect: [1873, 140, 1882, 943]
+  text: ''
+  goto_list: []
+- area_name: 列表
+  id_mark: false
+  pc_rect: [148, 109, 1775, 965]
+  text: ''
+  goto_list: []
+- area_name: 翻页起点
+  id_mark: false
+  pc_rect: [946, 704, 974, 726]
+  text: ''
+  goto_list: []
+- area_name: 翻页终点
+  id_mark: false
+  pc_rect: [946, 142, 974, 163]
+  text: ''
+  goto_list: []
+- area_name: 候选区
+  id_mark: false
+  pc_rect: [34, 98, 1000, 987]
+  text: ''
+  goto_list: []
+- area_name: 选人标题
+  id_mark: false
+  pc_rect: [0, 0, 1150, 235]
+  text: ''
+  goto_list: []
+- area_name: 选人操作
+  id_mark: false
+  pc_rect: [1000, 715, 1920, 1080]
+  text: ''
+  goto_list: []
+- area_name: 卡片原点
+  id_mark: false
+  pc_rect: [153, 123, 952, 388]
+  text: ''
+  goto_list: []
+- area_name: 队名
+  id_mark: false
+  pc_rect: [171, 132, 475, 178]
+  text: ''
+  goto_list: []
+- area_name: 人数
+  id_mark: false
+  pc_rect: [816, 132, 886, 175]
+  text: ''
+  goto_list: []
+- area_name: 分享标记
+  id_mark: false
+  pc_rect: [889, 132, 931, 176]
+  text: ''
+  goto_list: []
+- area_name: 头像1
+  id_mark: false
+  pc_rect: [171, 218, 354, 348]
+  text: ''
+  goto_list: []
+- area_name: 头像2
+  id_mark: false
+  pc_rect: [365, 218, 547, 348]
+  text: ''
+  goto_list: []
+- area_name: 头像3
+  id_mark: false
+  pc_rect: [558, 218, 740, 348]
+  text: ''
+  goto_list: []
+- area_name: 头像4
+  id_mark: false
+  pc_rect: [751, 218, 934, 348]
+  text: ''
+  goto_list: []
+- area_name: 第二列原点
+  id_mark: false
+  pc_rect: [969, 123, 1768, 388]
+  text: ''
+  goto_list: []
+- area_name: 第二行原点
+  id_mark: false
+  pc_rect: [153, 406, 952, 671]
+  text: ''
+  goto_list: []
