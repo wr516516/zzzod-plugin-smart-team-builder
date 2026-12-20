@@ -68,7 +68,7 @@ class TeamApplication(ZApplication):
 
     @node_from(from_name='打开编辑列表')
     @node_from(from_name='进入菜单', status='已在编辑页')
-    @operation_node(name='核验空位与追加', node_max_retry_times=0, timeout_seconds=300)
+    @operation_node(name='核验空位与追加', node_max_retry_times=0, timeout_seconds=1800)
     def edit(self) -> OperationRoundResult:
         try:
             done = self.editor.advance(self.last_screenshot)

@@ -9,7 +9,17 @@ from one_dragon.base.config.yaml_operator import YamlOperator
 from one_dragon.base.operation.application.application_config import ApplicationConfig
 from zzz_od.game_data.agent import AgentEnum
 
-from .planner import ELEMENTS, Goal, Plan, Roster, number, read_snapshot, recommend
+from .planner import (
+    ELEMENTS,
+    MAX_PLANS,
+    MAX_TEAMS,
+    Goal,
+    Plan,
+    Roster,
+    number,
+    read_snapshot,
+    recommend,
+)
 from .snapshot_store import paths
 
 if TYPE_CHECKING:
@@ -36,20 +46,23 @@ class TeamConfig(ApplicationConfig):
 
     def options(self) -> Options:
         rows = self.get('goals', [])
-        rows = rows[:3] if isinstance(rows, list) else []
+        rows = rows[:MAX_TEAMS] if isinstance(rows, list) else []
         goals = []
         for row in rows:
             if isinstance(row, dict):
                 weak, resist = number(row.get('weak')), number(row.get('resist'))
+                selected = row.get('selected', [])
+                if not isinstance(selected, (list, tuple)):
+                    raise ValueError('预选名单格式错误，请检查配队设置。')
                 goals.append(Goal(number(row.get('carry')), weak if weak in ELEMENTS else 0,
-                                  resist if resist in ELEMENTS else 0))
+                                  resist if resist in ELEMENTS else 0, tuple(number(x) for x in selected)))
         skip = self.get('excluded', [])
         excluded = frozenset(number(x) for x in skip) if isinstance(skip, list) else frozenset()
         return Options(goals or [Goal()], max(1, number(self.get('minimum'), 60)), excluded,
                        self.get('potential', False) is True)
 
     def remember(self, options: Options) -> None:
-        self.data = {'goals': [asdict(g) for g in options.goals], 'minimum': options.minimum,
+        self.data = {'goals': [{**asdict(g), 'selected': list(g.selected)} for g in options.goals], 'minimum': options.minimum,
                      'excluded': sorted(options.excluded), 'potential': options.potential}
         self.save()
 
@@ -66,7 +79,7 @@ class Source:
             from .potential import read_db
             db = read_db(self.database)
         return recommend(self.roster, options.goals, options.minimum, options.excluded,
-                         potential=options.potential, db=db)
+                         potential=options.potential, db=db, limit=MAX_PLANS)
 
 
 def load(ctx: ZContext, instance: int) -> Source:

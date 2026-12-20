@@ -9,10 +9,10 @@ from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING
 
 import yaml
-
 from one_dragon.base.config.yaml_operator import invalidate_cache
 
 from .const import APP_ID
+from .planner import MAX_TEAMS
 
 if TYPE_CHECKING:
     from zzz_od.context.zzz_context import ZContext
@@ -43,8 +43,8 @@ def folder(ctx: ZContext, instance: int) -> Path:
 
 def arm(ctx: ZContext, instance: int, source: Source, plan: Plan) -> None:
     base = folder(ctx, instance)
-    if not 1 <= len(plan) <= 3:
-        raise ValueError('请先选择一至三支队伍。')
+    if not 1 <= len(plan) <= MAX_TEAMS:
+        raise ValueError('请先选择 1～20 支队伍。')
     teams = []
     for team in plan:
         agents = [source.agents.get(m.uid) for m in team.people]
@@ -69,7 +69,7 @@ def consume(ctx: ZContext, instance: int, source: Source) -> dict | None:
         raise ValueError('快照已更新，需重新选择方案。')
     if task.get('format') != 2:
         raise ValueError('任务来自旧版本，请重新准备方案。')
-    if not 1 <= len(task['teams']) <= 3 or any(len(set(t)) != 3 or len(t) != 3 or not set(t) <= set(source.agents.values())
+    if not 1 <= len(task['teams']) <= MAX_TEAMS or any(len(set(t)) != 3 or len(t) != 3 or not set(t) <= set(source.agents.values())
                                       for t in task['teams']):
         raise ValueError('任务包含未拥有或无法识别的代理人。')
     return task

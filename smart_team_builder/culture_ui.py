@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 from qfluentwidgets import ComboBox, PushButton
 
+from .freshness import source_age, stamp, status, summary
 from .planner import Goal, candidates
 from .potential import DEFAULT, read_db
 from .sync import write_bytes
@@ -22,6 +23,14 @@ from .sync import write_bytes
 def database(panel):
     path = panel.source.database
     return read_db(path if path.is_file() else DEFAULT)
+
+
+def refresh_status(panel, path):
+    try:
+        label = status(read_db(path), True) if path.is_file() else status(read_db())
+    except ValueError as exc:
+        label = str(exc)
+    panel.db_status.setText(label)
 
 
 def current(panel):
@@ -43,15 +52,16 @@ def manage(panel):
     layout.addWidget(text)
     try:
         db = database(panel)
-        lines = [('独立包' if path.is_file() else '内置包') +
-                 f"  v{db['version']}  ·  {len(db['characters'])} 名角色  ·  {len(db['guides'])} 条攻略",
+        lines = [summary(db, path.is_file()),
+                 f"{len(db['characters'])} 名角色  ·  {len(db['guides'])} 条攻略",
                  '可导入独立 JSON 数据包。恢复内置数据后，独立包保留在备份文件中。']
         for p in db['characters']:
             lines.append(f"\n{p['name']} · {p['group']} · {p['feature']}\n需求  " +
                          '、'.join(p['needs']) + '    提供  ' + ('、'.join(p['gives']) or '未标注'))
             lines.append('机制参考  ' + p['source'])
             for g in db['by_main'].get(p['id'], []):
-                lines.append(g['grade'] + '  ' + '、'.join(db['index'][i]['name'] for i in g['members']) + '  ' + g['url'])
+                lines.append(g['grade'] + '  ' + '、'.join(db['index'][i]['name'] for i in g['members']) + '\n  收录 ' +
+                             stamp(g.get('collected')) + '  ·  ' + source_age(g) + '\n  ' + g['url'])
         text.setPlainText('\n'.join(lines))
     except ValueError as exc:
         text.setPlainText(str(exc))
@@ -75,7 +85,8 @@ def manage(panel):
                 prompt = f"导入版本 {incoming['version']}（{len(incoming['guides'])} 条攻略）？"
             else:
                 prompt = '恢复插件内置的培养数据？'
-            if QMessageBox.question(popup, '培养数据', prompt) != QMessageBox.StandardButton.Yes:
+            info = summary(read_db()) if reset else summary(incoming, True)
+            if QMessageBox.question(popup, '培养数据', prompt + '\n' + info) != QMessageBox.StandardButton.Yes:
                 return
             if not current(panel) or panel.source.database != path:
                 popup.reject()
@@ -98,7 +109,9 @@ def manage(panel):
         bar.addWidget(button)
     popup.resize(640, 500)
     if popup.exec():
-        panel.compute(save=False)
+        refresh_status(panel, path)
+        if panel.source:
+            panel.compute(save=False)
     popup.deleteLater()
 
 
@@ -118,7 +131,8 @@ def swap(panel, n, team):
         QMessageBox.warning(panel, '无法替换', str(exc))
         return
     old = {m.uid for m in team.people}
-    rows = [t for t in rows if len(old.intersection(m.uid for m in t.people)) == 2]
+    rows = [t for t in rows if len(old.intersection(m.uid for m in t.people)) == 2
+            and goal.required <= {m.uid for m in t.people}]
     if not rows:
         QMessageBox.information(panel, '替换队友', '没有可替换的空闲角色。')
         return

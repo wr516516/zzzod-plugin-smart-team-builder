@@ -97,8 +97,14 @@ def support(main, other, needs, provider):
     if other.uid == 1071:
         values['攻击'] = 3 if main.role == 3 else 4
     points = sum(values.get(k, 5) for k in common)
+    if other.uid == 1151 and '攻击' in common:
+        # 同练度下假设能触发加油。不要求小猪的额外能力生效。
+        points += 3
     if other.role == 2:
         points += 3 if main.role == 3 else 5
+        if other.uid == 1011 and main.role != 3:
+            points += 1
+            common.add('落雷击破')
         if other.uid == 1481 and main.role in (1, 6):
             points += 5
             common.add('失衡延长')
@@ -107,7 +113,10 @@ def support(main, other, needs, provider):
             common.add('异放')
     if other.uid == 1451 and main.role == 6:
         points += 2
-    return min(10, points), '、'.join(sorted(common)), common
+    label = '、'.join(sorted(common))
+    if other.uid == 1151 and '攻击' in common:
+        label = label.replace('攻击', '加油·全队攻击')
+    return min(10, points), label, common
 
 
 def rotation(people, profiles, relay):
@@ -121,7 +130,17 @@ def rotation(people, profiles, relay):
                 load = 0
         loads.append(load)
     # 即使排第一的是后台输出，两名争夺站场的队友仍会受到冲突扣分。
-    return max(0, 10 - 4 * max(0, sum(loads) - 4) - 2 * max(0, loads.count(2) - 1))
+    # 前台安比需要打完普攻第三段。高站场主输出且另一队友也需要上场时计切换成本。
+    cost = 4 * max(0, sum(loads) - 4) + 2 * max(0, loads.count(2) - 1)
+    if loads[0] == 2 and min(loads[1:]) and any(m.uid == 1011 for m in people[1:]):
+        cost += 2
+    return max(0, 10 - cost)
+
+
+def ability_points(people, flags, mask):
+    # 自身回能、召唤物暴击与直接影响输出的队伍增益分开估值。
+    return sum(4 if i == 0 else 1 if m.uid in (1011, 1151) else 3
+               for i, m in enumerate(people) if flags[m.uid] & mask)
 
 
 def assess(pool, goal, reserved, bits, db):
@@ -147,7 +166,11 @@ def assess(pool, goal, reserved, bits, db):
             if key not in shared or shared[key][0] < record[0]:
                 shared[key] = record
     choices = {}
-    for trio in combinations(pool, 3):
+    fixed = goal.required
+    chosen = tuple(m for m in pool if m.uid in fixed)
+    free = [m for m in pool if m.uid not in fixed]
+    for rest in combinations(free, 3 - len(chosen)):
+        trio = chosen + rest
         mask = sum(bits[m.uid] for m in trio)
         if goal.carry and not mask & bits[goal.carry]:
             continue
@@ -173,6 +196,19 @@ def assess(pool, goal, reserved, bits, db):
                     gp = min(12, gp)
             if not guide:
                 gp, guide = partial.get((u, x)) or partial.get((u, y)) or (0, None)
+            is_partial = gp == 6
+            # 保留能激活专属增益的核心搭档，且补位者实际提供互补增益。
+            if is_partial:
+                for anchor, sub in ((a, b), (b, a)):
+                    record = partial.get((u, anchor.uid))
+                    if not record or not flags[anchor.uid] & mask:
+                        continue
+                    tags = synergy[u, anchor.uid][2]
+                    other_tags = synergy[u, sub.uid][2]
+                    if (tags & {'以太', '贯穿', '锐暴', '精通', '异放', '连携', '冰', '火'}
+                            and other_tags - tags):
+                        gp, guide = 10, record[1]
+                        break
             roles = a.role, b.role
             stun = 2 in roles
             helper = 4 in roles or 5 in roles
@@ -195,15 +231,24 @@ def assess(pool, goal, reserved, bits, db):
                 style, fight = '击破＋辅助', 14 if main.role != 3 else 10
             elif 1 in roles and u == 1461:
                 style, fight = '双强攻', 14
+            elif roles == (4, 4) and synergy[u, x][0] and synergy[u, y][0] and not (
+                    synergy[u, x][2] & synergy[u, y][2]):
+                style, fight = '互补双支援', 12
             elif helper:
                 style, fight = '辅助协同', 12 if main.role == 3 else 10
             else:
-                style, fight = '多输出协同', 8 if gp >= 9 else 5
+                style, fight = '多输出协同', 8 if guide and not is_partial else 5
             if u == 1601 and 1571 in (x, y):
                 style, fight = '主动连携', 15
+            if u == 1551 and stun:
+                style, fight = '失衡爆发', 15 if helper else 10
             left, right = synergy[u, x], synergy[u, y]
             buff = left[0] + right[0] - 3 * len(left[2] & right[2])
             extras = []
+            if 1011 in (x, y) and flags[1011] & mask:
+                extras.append('安比·闪避回能')
+            if 1151 in (x, y) and flags[1151] & mask:
+                extras.append('露西·小猪暴击')
             if 1071 in (x, y) and flags[1071] & mask and '增伤' in pm['needs']:
                 buff += 2
                 extras.append('凯撒·条件易伤')
@@ -229,7 +274,7 @@ def assess(pool, goal, reserved, bits, db):
             base = pm['base']
             if {u, x, y} == {1581, 1641, 1561}:
                 base = 15
-            raw = (base, buff, gp, (0, 3, 7, 10)[len(active)], fight, field, breadth, survival)
+            raw = (base, buff, gp, ability_points(people, flags, mask), fight, field, breadth, survival)
             scores = tuple(round(v * w / cap) for v, w, cap in zip(
                 raw, db['weights'], (15, 20, 15, 10, 15, 10, 10, 5), strict=True))
             element = affinity(main, partner if pair else None, goal)
@@ -242,12 +287,15 @@ def assess(pool, goal, reserved, bits, db):
             order = (main.name, a.name, b.name) if left[0] >= right[0] else (main.name, b.name, a.name)
             label = ''
             if guide:
-                label = ('局部匹配' if gp == 6 else guide['grade']) + ' · ' + '、'.join(
+                label = (('核心搭档' if gp == 10 else '局部匹配') if is_partial else guide['grade']) + ' · ' + '、'.join(
                     db['index'][i]['name'] for i in guide['members'] if i in (u, x, y))
                 if exchanged:
                     label = '同成员换位 · ' + label
-                if gp != 6 and guide['note']:
+                if not is_partial and guide['note']:
                     label += '（' + guide['note'] + '）'
+                if guide.get('published') or guide.get('source_updated'):
+                    from .freshness import source_age
+                    label += ' · ' + source_age(guide)
             choices[mask] = Team(people, mask, 0, 0, element, active, style, True,
                                  tuple(zip(LABELS, scores, strict=True)), tags, label, guide['url'] if guide else '', order)
     return sorted(choices.values(), key=lambda team: -team.score)

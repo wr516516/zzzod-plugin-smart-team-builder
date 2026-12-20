@@ -19,3 +19,5 @@ config/
 *.webp
 *.zip
 !dist/smart_team_builder.zip
+!.github/workflows/release.yml
+!.github/workflows/validate.yml

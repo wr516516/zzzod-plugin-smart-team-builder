@@ -11,6 +11,8 @@ from .equipment import Disc, disc_info, disc_score, parse_discs
 ROLES = {1: '强攻', 2: '击破', 3: '异常', 4: '支援', 5: '防护', 6: '命破', 7: '锋御'}
 ELEMENTS = {200: '物理', 201: '火', 202: '冰', 203: '电', 204: '风', 205: '以太', 300: '流明'}
 CARRIES = {1, 3, 6, 7}
+MAX_TEAMS = 20
+MAX_PLANS = 10
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,11 @@ class Goal:
     carry: int = 0
     weak: int = 0
     resist: int = 0
+    selected: tuple[int, ...] = ()
+
+    @property
+    def required(self) -> frozenset[int]:
+        return frozenset(self.selected) | ({self.carry} if self.carry else set())
 
 
 @dataclass(frozen=True)
@@ -299,6 +306,7 @@ def candidates(pool: list[Member], goal: Goal, reserved: set[int],
         return assess(pool, goal, reserved, bits, db or read_db())
     triggers = {m.uid: sum(bits[o.uid] for o in pool if o.uid != m.uid and activates(m, o))
                 for m in pool}
+    required = sum(bits[key] for key in goal.required)
     choices: dict[int, Team] = {}
     helpers = [m for m in pool if m.role not in CARRIES]
     anomaly = [m for m in pool if m.role == 3 and m.uid not in reserved]
@@ -315,6 +323,8 @@ def candidates(pool: list[Member], goal: Goal, reserved: set[int],
             if b.role == 3 or (a.role != 3 and (b.role == 2 or a.role == 4 and b.role == 5)):
                 a, b = b, a
             mask = bits[main.uid] | bits[a.uid] | bits[b.uid]
+            if mask & required != required:
+                continue
             if a.role == 3:
                 different = main.element != a.element and {main.element, a.element} != {204, 300}
                 style = '异色双异常' if different else '双异常'
@@ -343,10 +353,18 @@ def candidates(pool: list[Member], goal: Goal, reserved: set[int],
 Plan = tuple[Team, ...]
 
 
+def iter_ranked(rows, valid):
+    while valid:
+        first = valid & -valid
+        yield rows[first.bit_length() - 1]
+        valid ^= first
+
+
 def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
-              excluded: frozenset[int] = frozenset(), *, potential: bool = False, db=None) -> list[Plan]:
-    if not 1 <= len(goals) <= 3:
-        raise ValueError('请选择一到三支队伍。')
+              excluded: frozenset[int] = frozenset(), *, potential: bool = False, db=None, limit: int = 3) -> list[Plan]:
+    if not 1 <= len(goals) <= MAX_TEAMS:
+        raise ValueError(f'请选择 1～{MAX_TEAMS} 队。')
+    limit = max(1, min(limit, MAX_PLANS))
     if any(g.weak and g.weak == g.resist for g in goals):
         raise ValueError('同一队的弱点与抗性不能相同。')
     pool = [m for m in roster.members if (potential or m.level >= minimum) and m.uid not in excluded]
@@ -358,15 +376,43 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
         raise ValueError('有两队指定了同一位主输出，请更换其中一位。')
     if not set(locks) <= {m.uid for m in pool if m.role in CARRIES}:
         raise ValueError('指定的主输出不在可用名单中，请检查账号、排除名单和等级。')
+    owners = {}
+    names = {m.uid: m.name for m in pool}
+    for i, goal in enumerate(goals, 1):
+        if len(goal.required) > 3:
+            raise ValueError(f'第 {i} 队超过三人，指定主输出也占一个位置。')
+        for uid in goal.required:
+            if uid not in names:
+                raise ValueError(f'第 {i} 队预选角色不可用，请检查账号、等级与排除名单。')
+            if uid in owners:
+                raise ValueError(f'{names[uid]} 同时预选在第 {owners[uid]} 队和第 {i} 队，请取消其中一个。')
+            owners[uid] = i
     if len(pool) < 3 * len(goals):
         raise ValueError(f'可用角色只有 {len(pool)} 人，至少需要 {3 * len(goals)} 人。请降低等级或减少队数。')
     if sum(m.role in CARRIES for m in pool) < len(goals):
         raise ValueError('主输出数量不足，请降低最低等级或调整排除名单。')
+    if not potential:
+        helpers = sum(m.role not in CARRIES for m in pool)
+        damage = len(pool) - helpers
+        anomalies = sum(m.role == 3 for m in pool)
+        # 每支双异常队比常规队少用一名辅助，多用一名输出。
+        for count in range(len(goals), 0, -1):
+            pairs = max(0, 2 * count - helpers)
+            if pairs <= count and 2 * pairs <= anomalies and count + pairs <= damage:
+                break
+        else:
+            count = 0
+        if count < len(goals):
+            raise ValueError(f'当前装备模式下有 {helpers} 名辅助、{anomalies} 名异常，按职业最多组 {count} 队。'
+                             '请减少队数、放宽筛选或选择培养价值模式。')
     bits = {m.uid: 1 << i for i, m in enumerate(pool)}
     cache: dict[Goal, list[Team]] = {}
-    for g in goals:
+    for i, g in enumerate(goals, 1):
         if g not in cache:
-            cache[g] = candidates(pool, g, set(locks), bits, potential, db)
+            allowed = [m for m in pool if owners.get(m.uid, i) == i]
+            cache[g] = candidates(allowed, g, set(), bits, potential, db)
+            if not cache[g]:
+                raise ValueError(f'第 {i} 队没有可用组合，请调整预选、职业或排除条件。')
     # 先分配受限关卡。每层保留一批不同的角色集合，避免重复比较相同剩余阵容。
     order = sorted(range(len(goals)), key=lambda i: (len(cache[goals[i]]), not goals[i].weak))
     helper_bits = sum(bits[m.uid] for m in pool if m.role not in CARRIES)
@@ -374,6 +420,8 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
     damage_bits = sum(bits.values()) ^ helper_bits
     locked_anomaly = {m.uid for m in pool if m.uid in locks and m.role == 3}
     beam: list[tuple[int, int, Plan]] = [(0, 0, ())]
+    # 大队列后期剩余人少，用候选位置位图跳过已经占用的角色。
+    indexes = {}
     for step, slot in enumerate(order):
         final = step == len(order) - 1
         later = order[step+1:]
@@ -381,9 +429,24 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
         forced = [goals[i].carry for i in later if goals[i].carry]
         locked_pairs = sum(uid in locked_anomaly for uid in forced)
         best: dict[object, tuple[int, int, Plan]] = {}
+        goal = goals[slot]
+        rows = cache[goal]
+        if step >= 5 and len(rows) > 1500 and goal not in indexes:
+            positions = {m.uid: bytearray((len(rows) + 7) // 8) for m in pool}
+            for j, candidate in enumerate(rows):
+                for member in candidate.people:
+                    positions[member.uid][j // 8] |= 1 << (j % 8)
+            indexes[goal] = {key: int.from_bytes(value, 'little') for key, value in positions.items()}
         for total, used, picked in beam:
             count = 0
-            for team in cache[goals[slot]]:
+            available = rows
+            if goal in indexes:
+                valid = (1 << len(rows)) - 1
+                for uid, flag in bits.items():
+                    if used & flag:
+                        valid &= ~indexes[goal][uid]
+                available = iter_ranked(rows, valid)
+            for team in available:
                 if team.mask & used:
                     continue
                 new_used = used | team.mask
@@ -405,13 +468,13 @@ def recommend(roster: Roster, goals: list[Goal], minimum: int = 1,
                 if key not in best or score > best[key][0]:
                     best[key] = (score, new_used, combo)
                 count += 1
-                if count >= (6 if final else 180 if step == 0 else 50):
+                if count >= (max(6, limit) if final else 180 if step == 0 else 50):
                     break
         beam = sorted(best.values(), key=lambda entry: -entry[0])[:180]
     if not beam:
         raise ValueError('组不出符合条件的队伍。请增加击破、支援或防护角色，或减少队数。')
     return [tuple(plan[order.index(i)] for i in range(len(goals)))
-            for _, _, plan in beam[:3]]
+            for _, _, plan in beam[:limit]]
 
 
 def describe(plan: Plan) -> str:

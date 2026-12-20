@@ -40,6 +40,7 @@ from .equipment import disc_info
 from .planner import (
     CARRIES,
     ELEMENTS,
+    MAX_TEAMS,
     Goal,
     Member,
     Plan,
@@ -65,6 +66,8 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.updating: bool = True
         self.plans: list[Plan] = []
         self.exclude: set[int] = set()
+        self.selected = [set() for _ in range(MAX_TEAMS)]
+        self.pick_buttons = []
         self.elements: list[int] = [0, *ELEMENTS]
         self.leads: list[int] = [0]
         self.rows: list[tuple[QWidget, ComboBox, ComboBox, ComboBox]] = []
@@ -116,6 +119,11 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.details.clicked.connect(self.show_gear)
         record.addWidget(self.details)
         panel.addLayout(record)
+        self.db_status = CaptionLabel('')
+        self.db_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.db_status.setWordWrap(True)
+        self.db_status.setToolTip('原文日期见培养数据库。不会联网自动更新。')
+        panel.addWidget(self.db_status)
         self.notice = CaptionLabel('')
         self.notice.setTextFormat(Qt.TextFormat.PlainText)
         self.notice.setWordWrap(True)
@@ -129,7 +137,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         box.setSpacing(9)
         bar = QHBoxLayout()
         self.count = ComboBox()
-        self.count.addItems(['1 队', '2 队', '3 队'])
+        self.count.addItems([f'{n} 队' for n in range(1, MAX_TEAMS + 1)])
         self.count.currentIndexChanged.connect(self.changed)
         self.mode = ComboBox()
         self.mode.addItems(['当前装备', '培养价值'])
@@ -152,7 +160,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         bar.addWidget(self.exclude_btn)
         bar.addWidget(self.generate)
         box.addLayout(bar)
-        for i in range(3):
+        for i in range(MAX_TEAMS):
             row = QWidget()
             line = QHBoxLayout(row)
             line.setContentsMargins(0, 0, 0, 0)
@@ -163,6 +171,12 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
             for control, width in ((lead, 3), (weak, 2), (resist, 2)):
                 control.currentIndexChanged.connect(self.changed)
                 line.addWidget(control, width)
+            pick = PushButton('预选角色')
+            pick.setFixedWidth(158)
+            pick.clicked.connect(lambda checked=False, idx=i: self.choose_members(idx))
+            self.pick_buttons.append(pick)
+            line.addWidget(pick)
+            row.hide()
             self.rows.append((row, lead, weak, resist))
             box.addWidget(row)
         layout.addWidget(self.filters)
@@ -217,6 +231,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.updating = True
         self.instance = self.ctx.current_instance_idx
         self.source = None
+        self.db_status.clear()
         self.notice.hide()
         self.overview.setText('支持养成指南采集器导出的快照 JSON，也可自动读取当前实例的养成规划快照。')
         self.follow_btn.hide()
@@ -229,6 +244,8 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         self.clear_result('')
         try:
             local, shared = paths(self.ctx, self.instance)
+            from .culture_ui import refresh_status
+            refresh_status(self, local.parent / 'cultivation.json')
             self.follow_btn.setVisible(local.is_file() and shared.is_file())
             self.source = load(self.ctx, self.instance)
             self.options_config = TeamConfig(self.ctx.get_plugin_data_dir(const.APP_ID), self.instance)
@@ -259,6 +276,7 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         lost = False
         for i, (row, lead, weak, resist) in enumerate(self.rows):
             goal = opts.goals[i] if i < len(opts.goals) else Goal()
+            self.selected[i] = set(goal.selected)
             row.setVisible(i < len(opts.goals))
             lead.clear()
             lead.addItems(['自动选主输出', *[f'{m.name}  ·  {m.level}级' for m in carries]])
@@ -298,6 +316,14 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
             return
         for i, (row, _, _, _) in enumerate(self.rows):
             row.setVisible(i <= self.count.currentIndex())
+            if self.source:
+                picked = [m.name for m in self.source.roster.members if m.uid in self.selected[i]]
+                unknown = len(self.selected[i]) - len(picked)
+                if unknown:
+                    picked.append(f'{unknown} 位不可用')
+                label = '、'.join(picked)
+                self.pick_buttons[i].setText((label if len(label) <= 8 else f'已预选 {len(picked)} 人') or '预选角色')
+                self.pick_buttons[i].setToolTip(label or '可预选 1～3 人，主输出也占一个位置')
         self.exclude_btn.setText(f'排除角色（{len(self.exclude)}）')
         self.clear_result('条件已调整，请点击「生成配队」更新结果并保存条件。')
 
@@ -318,35 +344,75 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
             widget.deleteLater()
 
     def choose_exclusions(self) -> None:
+        self.choose_members(None)
+
+    def choose_members(self, slot: int | None) -> None:
         if self.source is None:
             return
         dialog = QDialog(self)
-        dialog.setWindowTitle('排除勾选的代理人')
+        chosen = self.exclude if slot is None else self.selected[slot]
+        owners = {}
+        main = 0
+        for i, (_, lead, _, _) in enumerate(self.rows[:self.count.currentIndex()+1]):
+            uid = self.leads[lead.currentIndex()]
+            if i == slot:
+                main = uid
+                continue
+            for key in self.selected[i] | {uid}:
+                owners[key] = i+1
+        dialog.setWindowTitle('排除勾选的代理人' if slot is None else f'第 {slot+1} 队 · 预选必上角色')
         dialog.resize(530, 450)
         body = QVBoxLayout(dialog)
+        hint = BodyLabel('')
+        body.addWidget(hint)
         area = QScrollArea()
         area.setWidgetResizable(True)
         panel = QWidget()
         grid = QGridLayout(panel)
         checks = {}
         for i, m in enumerate(self.source.roster.members):
-            check = CheckBox(f'{m.name}  ·  {m.level}级')
-            check.setChecked(m.uid in self.exclude)
+            reason = ''
+            if m.uid == main:
+                reason = '主输出'
+            elif m.uid in owners:
+                reason = f'第 {owners[m.uid]} 队已选'
+            elif slot is not None and m.uid in self.exclude:
+                reason = '已排除'
+            elif slot is not None and not self.mode.currentIndex() and m.level < self.minimum.value():
+                reason = '等级不足'
+            check = CheckBox(f'{m.name}  ·  ' + (reason or f'{m.level}级'))
+            check.setChecked(m.uid in chosen or m.uid == main)
+            check.setEnabled(not reason or (m.uid in chosen and m.uid != main))
             checks[m.uid] = check
             grid.addWidget(check, i // 2, i % 2)
         area.setWidget(panel)
         body.addWidget(area)
         actions = QHBoxLayout()
-        clear = PushButton('清空排除')
-        clear.clicked.connect(lambda: [c.setChecked(False) for c in checks.values()])
+        clear = PushButton('清空排除' if slot is None else '清空预选')
+        clear.clicked.connect(lambda: [c.setChecked(False) for c in checks.values() if c.isEnabled()])
         actions.addWidget(clear)
         actions.addStretch()
         confirm = PrimaryPushButton('确定')
+        def update_count():
+            count = sum(c.isChecked() for c in checks.values())
+            if slot is None:
+                hint.setText(f'已排除 {count} 人')
+            else:
+                hint.setText(f'已选 {count}/3 人（含主输出），空位自动补齐。')
+                confirm.setEnabled(count <= 3)
+
+        for check in checks.values():
+            check.stateChanged.connect(update_count)
+        update_count()
         confirm.clicked.connect(dialog.accept)
         actions.addWidget(confirm)
         body.addLayout(actions)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.exclude = {key for key, c in checks.items() if c.isChecked()}
+            values = {key for key, c in checks.items() if c.isChecked() and key != main}
+            if slot is None:
+                self.exclude = values
+            else:
+                self.selected[slot] = values
             self.changed()
         dialog.deleteLater()
 
@@ -356,9 +422,12 @@ class TeamInterface(VerticalScrollInterface, GroupIdMixin):
         if self.instance != self.ctx.current_instance_idx:
             self.reload()
             return
+        if save:
+            from .culture_ui import refresh_status
+            refresh_status(self, self.source.database)
         goals = [Goal(self.leads[main.currentIndex()], self.elements[weak.currentIndex()],
-                      self.elements[resist.currentIndex()])
-                 for _, main, weak, resist in self.rows[:self.count.currentIndex()+1]]
+                      self.elements[resist.currentIndex()], tuple(sorted(self.selected[i])))
+                 for i, (_, main, weak, resist) in enumerate(self.rows[:self.count.currentIndex()+1])]
         options = Options(goals, self.minimum.value(), frozenset(self.exclude), self.mode.currentIndex() == 1)
         self.clear_result('')
         try:

@@ -1,9 +1,23 @@
 {
   "id": "smart_team_builder",
   "name": "自动配队",
-  "version": "1.3.0-beta.2",
-  "versionCode": 9,
-  "author": {"name": "本地开发"},
-  "summary": "培养模式支持攻略对照、评分明细、替换队友和独立数据包。可按当前装备或同练度培养价值配队。支持已装备驱动盘评分与词条查看。支持剪贴板、文件与粘贴导入，也可跟随当前实例的养成规划快照。结合练度、职业和敌方属性，推荐一至三支不重复的队伍。可在设置中准备追加到游戏空位的任务，运行后核验并同步。游戏编辑功能待实机验证。",
-  "risk": ["filesystem", "clipboard", "automation", "ocr"]
+  "version": "1.4.0-beta.1",
+  "versionCode": 12,
+  "author": {
+    "name": "wr516516",
+    "url": "https://github.com/wr516516"
+  },
+  "summary": "根据养成快照离线配队。支持当前装备与培养价值两种模式、多人预选、排除角色、攻略对照和多队分配。可选追加到游戏空位并同步一条龙，游戏编辑为实验功能，尚未完成实机联测。",
+  "risk": [
+    "filesystem",
+    "clipboard",
+    "automation",
+    "ocr"
+  ],
+  "homepage": "https://github.com/wr516516/zzzod-plugin-smart-team-builder",
+  "compatibility": {
+    "minAppVersion": "2.6.2",
+    "minCoreApiVersion": 1,
+    "python": ">=3.11"
+  }
 }

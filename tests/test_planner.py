@@ -167,6 +167,69 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(dict(on.matches)['增益适配'] - dict(off.matches)['增益适配'], 2)
 
 
+    def test_lucy_and_anby(self):
+        from smart_team_builder.planner import Member, Roster
+        from smart_team_builder.potential import read_db
+
+        db = read_db()
+
+        def evaluate(uid):
+            rows = [db['index'][i] for i in (1551, 1031, uid)]
+            roster = Roster([Member(p['id'], p['name'], p['role'], p['element'], 1, 0, 0, 0, False)
+                             for p in rows], '', '')
+            return recommend(roster, [Goal(1551)], potential=True, db=db)[0][0]
+
+        anby = evaluate(1011)
+        lucy = evaluate(1151)
+        self.assertIn('全队攻击', lucy.reason)
+        self.assertNotIn('露西', lucy.active)
+        self.assertIn('核心搭档', lucy.reason)
+        self.assertIn('闪避回能', anby.reason)
+        self.assertLess(dict(anby.matches)['站场循环'], dict(lucy.matches)['站场循环'])
+        self.assertEqual(dict(anby.matches)['额外能力'] - dict(lucy.matches)['额外能力'], 1)
+        db['index'][1151]['conditions'] = ['1']
+        active = evaluate(1151)
+        self.assertIn('小猪暴击', active.reason)
+        self.assertEqual(dict(active.matches)['增益适配'], dict(lucy.matches)['增益适配'])
+        self.assertEqual(active.score - lucy.score, 1)
+        db['index'][1151]['conditions'] = ['同属性', '同阵营']
+        db['by_main'] = {}
+        self.assertEqual(evaluate(1011).score, evaluate(1151).score)
+
+
+    def test_multiple_selections(self):
+        from smart_team_builder.planner import Member, Roster
+        roster = Roster([Member(i, str(i), (1, 2, 4)[(i-1) % 3], 201, 60, 0, 0, 0, False)
+                         for i in range(1, 22)], '', '')
+        goals = [Goal(1, selected=(2, 3)), Goal(selected=(5, 6)), Goal(selected=(7,)), Goal(), Goal()]
+        for potential in (False, True):
+            plans = recommend(roster, goals, potential=potential, limit=10)
+            self.assertEqual(len(plans), 10)
+            for plan in plans:
+                self.assertEqual(len({m.uid for t in plan for m in t.people}), 15)
+                for g, t in zip(goals, plan, strict=True):
+                    self.assertTrue(g.required <= {m.uid for m in t.people})
+                self.assertEqual(plan[0].people[0].uid, 1)
+            with self.assertRaises(ValueError):
+                recommend(roster, [Goal(1), Goal(selected=(1,))], potential=potential)
+            with self.assertRaises(ValueError):
+                recommend(roster, [Goal(1, selected=(2, 3, 4))], potential=potential)
+            with self.assertRaises(ValueError):
+                recommend(roster, goals, excluded=frozenset({2}), potential=potential)
+
+    def test_twenty_teams(self):
+        from smart_team_builder.planner import Member, Roster
+        roster = Roster([Member(i, str(i), (1, 2, 4)[(i-1) % 3], 201, 60, 0, 0, 0, False)
+                         for i in range(1, 61)], '', '')
+        goals = [Goal(i, selected=(i+1, i+2)) for i in range(1, 61, 3)]
+        for potential in (True, False):
+            plan = recommend(roster, goals, potential=potential)[0]
+            self.assertEqual(len(plan), 20)
+            self.assertEqual(len({m.uid for t in plan for m in t.people}), 60)
+            with self.assertRaises(ValueError):
+                recommend(roster, [*goals, Goal()], potential=potential)
+
+
     def test_legacy(self):
         data = snapshot()
         for avatar in data['avatars']:
