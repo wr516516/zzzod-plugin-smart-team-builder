@@ -1,8 +1,8 @@
 {
   "id": "smart_team_builder",
   "name": "自动配队",
-  "version": "1.4.0-beta.1",
-  "versionCode": 12,
+  "version": "1.4.0",
+  "versionCode": 13,
   "author": {
     "name": "wr516516",
     "url": "https://github.com/wr516516"
