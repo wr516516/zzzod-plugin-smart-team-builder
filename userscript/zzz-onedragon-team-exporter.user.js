@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         绝区零 OneDragon 自动配队采集器（养成与驱动盘）
 // @namespace    local.onedragon.smart-team-builder
-// @version      1.3.0
+// @version      1.3.1
 // @description  在绝区零官方养成指南页采集个人代理人练度、官网推荐方案、音擎仓库、实时背包库存与已装备驱动盘；支持「全部已拥有 / 跳过已达标」两种采集范围，以最小覆盖探针快速扫全游库存并自动补采新版本未收录角色，生成 cultivate_snapshot_v1 JSON 供 OneDragon「自动配队」（也可供「养成材料规划」）导入（纯本地复制，无端口监听，不导出 Cookie）。
 // @noframes
 // @author       lonelyman0108
@@ -48,7 +48,7 @@ SOFTWARE.
   'use strict';
 
   const SCHEMA_VERSION = 'cultivate_snapshot_v1';
-  const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '1.3.0';
+  const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '1.3.1';
   // @catalog-start (由 scripts/sync_game_catalog.py 自动同步，请勿手工改写)
   const CATALOG_PROBE_IDS = [1011, 1041, 1051, 1071, 1331, 1491, 1561, 1601, 1101, 1371, 1511, 1611, 1021, 1081, 1261, 1361, 1401, 1581];
   const CATALOG_KNOWN_IDS = new Set([1011, 1021, 1031, 1041, 1051, 1061, 1071, 1081, 1091, 1101, 1111, 1121, 1131, 1141, 1151, 1161, 1171, 1181, 1191, 1201, 1211, 1221, 1241, 1251, 1261, 1271, 1281, 1291, 1301, 1311, 1321, 1331, 1341, 1351, 1361, 1371, 1381, 1391, 1401, 1411, 1421, 1431, 1441, 1451, 1461, 1471, 1481, 1491, 1501, 1511, 1521, 1531, 1541, 1551, 1561, 1571, 1581, 1591, 1601, 1611, 1621, 1631, 1641, 1651, 1661, 1671]);
@@ -93,6 +93,7 @@ SOFTWARE.
 
   const ICONS = {
     logo: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    team: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
     collect: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>',
     search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
@@ -106,8 +107,8 @@ SOFTWARE.
     info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
     check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
     error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
-    spinner: '<svg class="od-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
-    spinnerXs: '<svg class="od-spin" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+    spinner: '<svg class="stb-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+    spinnerXs: '<svg class="stb-spin" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
     stepCheck: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
     checkXs: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
     database: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>',
@@ -197,22 +198,22 @@ SOFTWARE.
   const origSend = PAGE_WIN.XMLHttpRequest.prototype.send;
 
   PAGE_WIN.XMLHttpRequest.prototype.open = function (_method, url) {
-    this.__odUrl = typeof url === 'string' ? url : String(url || '');
-    this.__odHeaders = {};
+    this.__stbUrl = typeof url === 'string' ? url : String(url || '');
+    this.__stbHeaders = {};
     return origOpen.apply(this, arguments);
   };
   PAGE_WIN.XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
-    if (this.__odHeaders) this.__odHeaders[k] = v;
+    if (this.__stbHeaders) this.__stbHeaders[k] = v;
     return origSetHeader.apply(this, arguments);
   };
   PAGE_WIN.XMLHttpRequest.prototype.send = function () {
-    if (this.__odUrl && this.__odUrl.includes('/event/nap_cultivate_tool/')) {
-      captureFromUrlAndHeaders(this.__odUrl, this.__odHeaders);
+    if (this.__stbUrl && this.__stbUrl.includes('/event/nap_cultivate_tool/')) {
+      captureFromUrlAndHeaders(this.__stbUrl, this.__stbHeaders);
       this.addEventListener('load', () => {
         try {
           const body = JSON.parse(this.responseText);
           if (body && body.retcode === 0 && body.data) {
-            rememberList(this.__odUrl, body.data);
+            rememberList(this.__stbUrl, body.data);
           }
         } catch (_) {}
       });
@@ -670,7 +671,7 @@ SOFTWARE.
   }
 
   const MAX_CONSECUTIVE_FAILURES = 3;
-  const COLLECT_SCOPE_KEY = 'od:zzz:collect-scope:v1';
+  const COLLECT_SCOPE_KEY = 'stb:zzz:collect-scope:v1';
 
   const state = {
     extraKey: '',
@@ -702,37 +703,37 @@ SOFTWARE.
   };
 
   function injectUI() {
-    if (document.getElementById('od-zzz-fab')) return;
+    if (document.getElementById('stb-zzz-fab')) return;
 
     const style = document.createElement('style');
     style.textContent = `
-      #od-zzz-fab, #od-zzz-fab *,
-      #od-zzz-panel, #od-zzz-panel * {
+      #stb-zzz-fab, #stb-zzz-fab *,
+      #stb-zzz-panel, #stb-zzz-panel * {
         box-sizing: border-box;
       }
 
-      @keyframes od-spin {
+      @keyframes stb-spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
-      @keyframes od-pulse {
+      @keyframes stb-pulse {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.45; transform: scale(0.86); }
       }
-      .od-spin { animation: od-spin 0.9s linear infinite; }
+      .stb-spin { animation: stb-spin 0.9s linear infinite; }
 
-      #od-zzz-fab {
+      #stb-zzz-fab {
         position: fixed;
         right: 16px;
-        bottom: 20px;
+        bottom: 74px;
         z-index: 99999;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(20, 22, 28, 0.94);
+        background: rgba(8, 34, 52, 0.95);
         backdrop-filter: blur(12px);
-        color: #f3cc58;
-        border: 1px solid rgba(243, 204, 88, 0.46);
+        color: #7fe3ff;
+        border: 1px solid rgba(94, 203, 255, 0.56);
         border-radius: 999px;
         padding: 9px 16px;
         font-size: 13px;
@@ -743,39 +744,39 @@ SOFTWARE.
         font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
         transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       }
-      #od-zzz-fab:hover {
-        background: rgba(28, 31, 40, 0.98);
-        border-color: rgba(243, 204, 88, 0.82);
+      #stb-zzz-fab:hover {
+        background: rgba(10, 46, 70, 0.98);
+        border-color: rgba(127, 227, 255, 0.9);
         transform: translateY(-1px);
         box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
       }
-      .od-fab-dot {
+      .stb-fab-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
         display: none;
         flex-shrink: 0;
       }
-      #od-zzz-fab.is-running .od-fab-dot {
+      #stb-zzz-fab.is-running .stb-fab-dot {
         display: inline-block;
-        background: #f3cc58;
-        box-shadow: 0 0 8px rgba(243, 204, 88, 0.85);
-        animation: od-pulse 1.2s ease-in-out infinite;
+        background: #7fe3ff;
+        box-shadow: 0 0 8px rgba(127, 227, 255, 0.85);
+        animation: stb-pulse 1.2s ease-in-out infinite;
       }
-      #od-zzz-fab.is-ready .od-fab-dot {
+      #stb-zzz-fab.is-ready .stb-fab-dot {
         display: inline-block;
         background: #52d69a;
         box-shadow: 0 0 8px rgba(82, 214, 154, 0.75);
       }
-      #od-zzz-fab:focus-visible,
-      #od-zzz-panel button:focus-visible,
-      #od-zzz-panel input:focus-visible {
+      #stb-zzz-fab:focus-visible,
+      #stb-zzz-panel button:focus-visible,
+      #stb-zzz-panel input:focus-visible {
         outline: 2px solid #f3cc58;
         outline-offset: 2px;
       }
 
       /* ─── 宽版左右双栏主面板（绝区零炭黑玻璃质感） ─── */
-      #od-zzz-panel {
+      #stb-zzz-panel {
         position: fixed;
         right: 16px;
         bottom: 72px;
@@ -796,10 +797,10 @@ SOFTWARE.
         font-size: 12px;
         line-height: 1.45;
       }
-      #od-zzz-panel.open { display: flex; }
+      #stb-zzz-panel.open { display: flex; }
 
       /* ─── 顶栏 ─── */
-      .od-header {
+      .stb-header {
         flex-shrink: 0;
         display: flex;
         align-items: center;
@@ -808,7 +809,7 @@ SOFTWARE.
         background: rgba(24, 27, 35, 0.94);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .od-brand-icon {
+      .stb-brand-icon {
         width: 28px;
         height: 28px;
         border-radius: 8px;
@@ -820,7 +821,7 @@ SOFTWARE.
         justify-content: center;
         flex-shrink: 0;
       }
-      .od-title-wrap {
+      .stb-title-wrap {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -828,14 +829,14 @@ SOFTWARE.
         flex: 1;
         flex-wrap: wrap;
       }
-      .od-title {
+      .stb-title {
         font-size: 14.5px;
         font-weight: 700;
         color: #f7f9fd;
         letter-spacing: 0.01em;
         white-space: nowrap;
       }
-      .od-ver-pill {
+      .stb-ver-pill {
         font-size: 10px;
         font-weight: 700;
         color: #d8be70;
@@ -846,7 +847,7 @@ SOFTWARE.
         letter-spacing: 0.02em;
         white-space: nowrap;
       }
-      .od-role-pill {
+      .stb-role-pill {
         font-size: 11px;
         font-weight: 500;
         color: #a6b0c3;
@@ -859,14 +860,14 @@ SOFTWARE.
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-role-pill.is-ready {
+      .stb-role-pill.is-ready {
         color: #e4eaf6;
         border-color: rgba(255, 255, 255, 0.16);
         background: rgba(255, 255, 255, 0.08);
       }
 
       /* ─── 左右双栏工作区 ─── */
-      .od-workspace {
+      .stb-workspace {
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
@@ -874,7 +875,7 @@ SOFTWARE.
       }
 
       /* ─── 左栏：286px 紧凑控制区 ─── */
-      .od-sidebar {
+      .stb-sidebar {
         width: 286px;
         flex-shrink: 0;
         background: #14171e;
@@ -885,18 +886,18 @@ SOFTWARE.
         gap: 9px;
         overflow-y: auto;
       }
-      .od-sidebar::-webkit-scrollbar { width: 5px; }
-      .od-sidebar::-webkit-scrollbar-track { background: transparent; }
-      .od-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+      .stb-sidebar::-webkit-scrollbar { width: 5px; }
+      .stb-sidebar::-webkit-scrollbar-track { background: transparent; }
+      .stb-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
 
       /* 2x2 紧凑数据摘要卡 */
-      .od-summary-grid {
+      .stb-summary-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         flex-shrink: 0;
       }
-      .od-stat-cell {
+      .stb-stat-cell {
         background: #0f1117;
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 9px;
@@ -906,14 +907,14 @@ SOFTWARE.
         gap: 1px;
         min-width: 0;
       }
-      .od-stat-label {
+      .stb-stat-label {
         font-size: 10.5px;
         color: #8f98ab;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-stat-value {
+      .stb-stat-value {
         font-size: 15px;
         font-weight: 700;
         color: #f4f7fc;
@@ -924,27 +925,27 @@ SOFTWARE.
         gap: 3px;
         white-space: nowrap;
       }
-      .od-stat-unit {
+      .stb-stat-unit {
         font-size: 10.5px;
         font-weight: 500;
         color: #8f98ab;
       }
-      .od-stat-sub {
+      .stb-stat-sub {
         font-size: 10px;
         color: #778094;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-stat-s { color: #f6cf5b; }
-      .od-stat-a { color: #c89eff; }
-      .od-stat-sep { color: #596070; font-size: 12px; font-weight: 500; }
-      .od-stat-amber { color: #ffb95c; }
-      .od-stat-cyan { color: #67d3fa; }
-      .od-stat-muted { color: #626a7b; }
+      .stb-stat-s { color: #f6cf5b; }
+      .stb-stat-a { color: #c89eff; }
+      .stb-stat-sep { color: #596070; font-size: 12px; font-weight: 500; }
+      .stb-stat-amber { color: #ffb95c; }
+      .stb-stat-cyan { color: #67d3fa; }
+      .stb-stat-muted { color: #626a7b; }
 
       /* 垂直两阶段进度追踪器 */
-      .od-pipeline-card {
+      .stb-pipeline-card {
         flex-shrink: 0;
         background: #0f1117;
         border: 1px solid rgba(255, 255, 255, 0.07);
@@ -954,7 +955,7 @@ SOFTWARE.
         flex-direction: column;
         gap: 6px;
       }
-      .od-pipeline-head {
+      .stb-pipeline-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -964,35 +965,35 @@ SOFTWARE.
         color: #bcc4d4;
         letter-spacing: 0.02em;
       }
-      .od-pipeline-pct {
+      .stb-pipeline-pct {
         font-size: 11px;
         font-weight: 700;
         color: #f3cc58;
         font-variant-numeric: tabular-nums;
       }
-      .od-stage-list {
+      .stb-stage-list {
         display: flex;
         flex-direction: column;
         gap: 0;
       }
-      .od-stage-item {
+      .stb-stage-item {
         display: flex;
         align-items: flex-start;
         gap: 9px;
         position: relative;
         padding-bottom: 6px;
       }
-      .od-stage-item:last-child {
+      .stb-stage-item:last-child {
         padding-bottom: 0;
       }
-      .od-stage-rail {
+      .stb-stage-rail {
         display: flex;
         flex-direction: column;
         align-items: center;
         flex-shrink: 0;
         align-self: stretch;
       }
-      .od-stage-dot {
+      .stb-stage-dot {
         width: 19px;
         height: 19px;
         border-radius: 50%;
@@ -1007,37 +1008,37 @@ SOFTWARE.
         flex-shrink: 0;
         font-variant-numeric: tabular-nums;
       }
-      .od-stage-line {
+      .stb-stage-line {
         width: 1.5px;
         flex: 1 1 auto;
         min-height: 9px;
         margin-top: 3px;
         background: rgba(255, 255, 255, 0.10);
       }
-      .od-stage-item.is-done .od-stage-line {
+      .stb-stage-item.is-done .stb-stage-line {
         background: rgba(82, 214, 154, 0.55);
       }
-      .od-stage-item.is-active .od-stage-dot {
+      .stb-stage-item.is-active .stb-stage-dot {
         background: rgba(242, 201, 76, 0.16);
         border-color: #f2c94c;
         color: #f5d36d;
       }
-      .od-stage-item.is-done .od-stage-dot {
+      .stb-stage-item.is-done .stb-stage-dot {
         background: rgba(82, 214, 154, 0.16);
         border-color: rgba(82, 214, 154, 0.65);
         color: #6fe3ad;
       }
-      .od-stage-item.is-stopped .od-stage-dot {
+      .stb-stage-item.is-stopped .stb-stage-dot {
         background: rgba(245, 174, 74, 0.16);
         border-color: rgba(245, 174, 74, 0.58);
         color: #ffc870;
       }
-      .od-stage-item.is-error .od-stage-dot {
+      .stb-stage-item.is-error .stb-stage-dot {
         background: rgba(235, 92, 108, 0.18);
         border-color: rgba(235, 92, 108, 0.65);
         color: #ff94a0;
       }
-      .od-stage-body {
+      .stb-stage-body {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -1045,17 +1046,17 @@ SOFTWARE.
         gap: 1px;
         padding-top: 1px;
       }
-      .od-stage-name {
+      .stb-stage-name {
         font-size: 11.5px;
         font-weight: 700;
         color: #e4eaf6;
         line-height: 1.3;
       }
-      .od-stage-item.is-pending .od-stage-name {
+      .stb-stage-item.is-pending .stb-stage-name {
         color: #9ba3b4;
         font-weight: 600;
       }
-      .od-stage-detail {
+      .stb-stage-detail {
         font-size: 10.5px;
         color: #8891a5;
         line-height: 1.35;
@@ -1063,24 +1064,24 @@ SOFTWARE.
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .od-stage-item.is-active .od-stage-detail {
+      .stb-stage-item.is-active .stb-stage-detail {
         color: #f5d87e;
       }
-      .od-stage-item.is-done .od-stage-detail {
+      .stb-stage-item.is-done .stb-stage-detail {
         color: #7ee3b4;
       }
 
-      .od-progress-wrap {
+      .stb-progress-wrap {
         height: 4px;
         background: rgba(255, 255, 255, 0.08);
         border-radius: 999px;
         overflow: hidden;
         display: none;
       }
-      .od-progress-wrap.show {
+      .stb-progress-wrap.show {
         display: block;
       }
-      .od-progress-bar {
+      .stb-progress-bar {
         height: 100%;
         width: 0%;
         background: linear-gradient(90deg, #f2c94c 0%, #52d69a 100%);
@@ -1089,7 +1090,7 @@ SOFTWARE.
       }
 
       /* ─── 采集范围切换 ─── */
-      .od-scope-card {
+      .stb-scope-card {
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
@@ -1099,18 +1100,18 @@ SOFTWARE.
         border: 1px solid rgba(255, 255, 255, 0.08);
         background: #141926;
       }
-      .od-scope-head {
+      .stb-scope-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
       }
-      .od-scope-title {
+      .stb-scope-title {
         font-size: 11px;
         font-weight: 700;
         color: #c5cee0;
       }
-      .od-scope-group {
+      .stb-scope-group {
         display: inline-flex;
         padding: 2px;
         border-radius: 8px;
@@ -1118,7 +1119,7 @@ SOFTWARE.
         border: 1px solid rgba(255, 255, 255, 0.08);
         gap: 2px;
       }
-      .od-scope-btn {
+      .stb-scope-btn {
         border: none;
         border-radius: 6px;
         background: transparent;
@@ -1130,26 +1131,26 @@ SOFTWARE.
         white-space: nowrap;
         transition: background 0.15s ease, color 0.15s ease;
       }
-      .od-scope-btn:hover:not(:disabled) { color: #e6ecf8; }
-      .od-scope-btn.active {
+      .stb-scope-btn:hover:not(:disabled) { color: #e6ecf8; }
+      .stb-scope-btn.active {
         background: rgba(242, 201, 76, 0.16);
         color: #f4d577;
       }
-      .od-scope-btn:disabled { opacity: 0.55; cursor: default; }
-      .od-scope-hint {
+      .stb-scope-btn:disabled { opacity: 0.55; cursor: default; }
+      .stb-scope-hint {
         font-size: 10px;
         color: #7f899e;
         line-height: 1.35;
       }
 
       /* ─── 无打断 1→2 接力主操作区 + 底部双列次级操作行 ─── */
-      .od-action-stack {
+      .stb-action-stack {
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
         gap: 7px;
       }
-      .od-relay-btn {
+      .stb-relay-btn {
         width: 100%;
         min-height: 42px;
         padding: 7px 11px;
@@ -1166,18 +1167,18 @@ SOFTWARE.
         text-align: left;
         transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
       }
-      .od-relay-btn:hover:not(:disabled) {
+      .stb-relay-btn:hover:not(:disabled) {
         background-color: #242936;
         border-color: rgba(255, 255, 255, 0.22);
       }
-      .od-relay-btn:disabled {
+      .stb-relay-btn:disabled {
         opacity: 0.44;
         cursor: not-allowed;
         background-color: #161922;
         border-color: rgba(255, 255, 255, 0.07);
         color: #8c94a6;
       }
-      .od-relay-num {
+      .stb-relay-num {
         width: 22px;
         height: 22px;
         border-radius: 6px;
@@ -1192,14 +1193,14 @@ SOFTWARE.
         flex-shrink: 0;
         font-variant-numeric: tabular-nums;
       }
-      .od-relay-text {
+      .stb-relay-text {
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 1px;
       }
-      .od-relay-main {
+      .stb-relay-main {
         font-size: 13px;
         font-weight: 700;
         line-height: 1.22;
@@ -1207,7 +1208,7 @@ SOFTWARE.
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-relay-sub {
+      .stb-relay-sub {
         font-size: 10.5px;
         font-weight: 500;
         line-height: 1.25;
@@ -1216,7 +1217,7 @@ SOFTWARE.
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-relay-icon {
+      .stb-relay-icon {
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
@@ -1224,90 +1225,90 @@ SOFTWARE.
       }
 
       /* 激活态主焦点（绝区零标志金黄高对比主按钮） */
-      .od-relay-btn.is-primary {
+      .stb-relay-btn.is-primary {
         background: linear-gradient(180deg, #f5d365 0%, #e7ba3c 100%);
         border-color: #fae18c;
         color: #13151a;
         box-shadow: 0 5px 16px rgba(231, 186, 60, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
       }
-      .od-relay-btn.is-primary:hover:not(:disabled) {
+      .stb-relay-btn.is-primary:hover:not(:disabled) {
         background: linear-gradient(180deg, #f9dc7a 0%, #efc449 100%);
         border-color: #fde9a4;
       }
-      .od-relay-btn.is-primary .od-relay-num {
+      .stb-relay-btn.is-primary .stb-relay-num {
         background-color: rgba(19, 21, 26, 0.16);
         border-color: rgba(19, 21, 26, 0.28);
         color: #13151a;
       }
-      .od-relay-btn.is-primary .od-relay-sub {
+      .stb-relay-btn.is-primary .stb-relay-sub {
         color: #2b2410;
         opacity: 0.92;
       }
 
       /* 完成退位次级态（按钮 1 完成后让出视觉焦点给按钮 2） */
-      .od-relay-btn.is-done {
+      .stb-relay-btn.is-done {
         background-color: #181d26;
         border-color: rgba(82, 214, 154, 0.30);
         color: #dde4f2;
       }
-      .od-relay-btn.is-done:hover:not(:disabled) {
+      .stb-relay-btn.is-done:hover:not(:disabled) {
         background-color: #202633;
         border-color: rgba(82, 214, 154, 0.50);
       }
-      .od-relay-btn.is-done .od-relay-num {
+      .stb-relay-btn.is-done .stb-relay-num {
         background-color: rgba(82, 214, 154, 0.16);
         border-color: rgba(82, 214, 154, 0.52);
         color: #6fe3ad;
       }
-      .od-relay-btn.is-done .od-relay-sub {
+      .stb-relay-btn.is-done .stb-relay-sub {
         color: #8f9bb0;
       }
 
       /* 已复制确认态（按钮 2 复制后的清晰反馈） */
-      .od-relay-btn.is-copied {
+      .stb-relay-btn.is-copied {
         background-color: #133124;
         border-color: #2f7d5b;
         color: #baf5d8;
         box-shadow: 0 3px 12px rgba(47, 125, 91, 0.22);
       }
-      .od-relay-btn.is-copied:hover:not(:disabled) {
+      .stb-relay-btn.is-copied:hover:not(:disabled) {
         background-color: #19402f;
         border-color: #3d9e74;
       }
-      .od-relay-btn.is-copied .od-relay-num {
+      .stb-relay-btn.is-copied .stb-relay-num {
         background-color: rgba(111, 227, 168, 0.2);
         border-color: rgba(111, 227, 168, 0.55);
         color: #7be8b3;
       }
-      .od-relay-btn.is-copied .od-relay-sub {
+      .stb-relay-btn.is-copied .stb-relay-sub {
         color: #8cdbb4;
       }
 
       /* 采集中危险停止态 */
-      .od-relay-btn.is-danger {
+      .stb-relay-btn.is-danger {
         background-color: #541f27;
         border-color: #9e3a48;
         color: #ffd2d8;
       }
-      .od-relay-btn.is-danger:hover:not(:disabled) {
+      .stb-relay-btn.is-danger:hover:not(:disabled) {
         background-color: #692731;
         border-color: #bf4859;
       }
-      .od-relay-btn.is-danger .od-relay-num {
+      .stb-relay-btn.is-danger .stb-relay-num {
         background-color: rgba(255, 197, 204, 0.14);
         border-color: rgba(255, 197, 204, 0.36);
         color: #ffd2d8;
       }
 
       /* 双列次级辅助操作行 */
-      .od-aux-row {
+      .stb-aux-row {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
       }
 
       /* 辅助操作按钮 */
-      .od-btn {
+      .stb-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1324,25 +1325,25 @@ SOFTWARE.
         white-space: nowrap;
         transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
       }
-      .od-btn:hover:not(:disabled) {
+      .stb-btn:hover:not(:disabled) {
         background-color: #252b39;
         border-color: rgba(255, 255, 255, 0.22);
       }
-      .od-btn:disabled {
+      .stb-btn:disabled {
         opacity: 0.4;
         cursor: not-allowed;
       }
-      .od-btn-ghost {
+      .stb-btn-ghost {
         background-color: transparent;
         border-color: rgba(255, 255, 255, 0.11);
         color: #adb6c8;
       }
-      .od-btn-ghost:hover:not(:disabled) {
+      .stb-btn-ghost:hover:not(:disabled) {
         background-color: rgba(255, 255, 255, 0.07);
         color: #f4f7fc;
         border-color: rgba(255, 255, 255, 0.20);
       }
-      .od-btn-aux-half {
+      .stb-btn-aux-half {
         width: 100%;
         height: 30px;
         padding: 0 7px;
@@ -1352,18 +1353,18 @@ SOFTWARE.
         color: #b7c0d2;
         overflow: hidden;
       }
-      .od-btn-aux-half span {
+      .stb-btn-aux-half span {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-btn-aux-half:hover:not(:disabled) {
+      .stb-btn-aux-half:hover:not(:disabled) {
         background-color: #202634;
         border-color: rgba(255, 255, 255, 0.18);
         color: #f1f4fa;
       }
 
       /* 左栏底部紧凑语义状态提示区 */
-      #od-zzz-status {
+      #stb-zzz-status {
         margin-top: auto;
         flex-shrink: 0;
         display: flex;
@@ -1378,48 +1379,48 @@ SOFTWARE.
         font-size: 11px;
         line-height: 1.48;
       }
-      #od-zzz-status .od-status-icon {
+      #stb-zzz-status .stb-status-icon {
         flex-shrink: 0;
         margin-top: 1px;
         display: inline-flex;
         color: #8f9bb2;
       }
-      #od-zzz-status .od-status-text {
+      #stb-zzz-status .stb-status-text {
         flex: 1;
         min-width: 0;
         word-break: break-word;
       }
-      #od-zzz-status.is-working {
+      #stb-zzz-status.is-working {
         background: rgba(34, 62, 108, 0.24);
         border-color: rgba(107, 182, 255, 0.28);
         border-left-color: #6bb6ff;
         color: #dbe9ff;
       }
-      #od-zzz-status.is-working .od-status-icon { color: #7dbbff; }
-      #od-zzz-status.is-success {
+      #stb-zzz-status.is-working .stb-status-icon { color: #7dbbff; }
+      #stb-zzz-status.is-success {
         background: rgba(24, 72, 50, 0.26);
         border-color: rgba(82, 214, 154, 0.30);
         border-left-color: #52d69a;
         color: #b3f0d0;
       }
-      #od-zzz-status.is-success .od-status-icon { color: #68e0a7; }
-      #od-zzz-status.is-warn {
+      #stb-zzz-status.is-success .stb-status-icon { color: #68e0a7; }
+      #stb-zzz-status.is-warn {
         background: rgba(92, 62, 20, 0.26);
         border-color: rgba(245, 184, 85, 0.34);
         border-left-color: #f4b855;
         color: #ffd794;
       }
-      #od-zzz-status.is-warn .od-status-icon { color: #f4b855; }
-      #od-zzz-status.is-error {
+      #stb-zzz-status.is-warn .stb-status-icon { color: #f4b855; }
+      #stb-zzz-status.is-error {
         background: rgba(98, 30, 40, 0.28);
         border-color: rgba(242, 106, 122, 0.36);
         border-left-color: #f26a7a;
         color: #ffc5cc;
       }
-      #od-zzz-status.is-error .od-status-icon { color: #ff8a97; }
+      #stb-zzz-status.is-error .stb-status-icon { color: #ff8a97; }
 
       /* ─── 右栏：全高独立滚动预览区 ─── */
-      .od-main {
+      .stb-main {
         flex: 1 1 auto;
         min-width: 0;
         min-height: 0;
@@ -1430,26 +1431,26 @@ SOFTWARE.
         gap: 9px;
         overflow: hidden;
       }
-      .od-preview-head {
+      .stb-preview-head {
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
       }
-      .od-preview-title-row {
+      .stb-preview-title-row {
         display: flex;
         align-items: center;
         gap: 6px;
         min-width: 0;
       }
-      .od-preview-icon {
+      .stb-preview-icon {
         color: #939db2;
         display: inline-flex;
         align-items: center;
         flex-shrink: 0;
       }
-      .od-preview-title {
+      .stb-preview-title {
         font-size: 12.5px;
         font-weight: 700;
         color: #e4eaf6;
@@ -1457,7 +1458,7 @@ SOFTWARE.
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-readonly-tag {
+      .stb-readonly-tag {
         font-size: 10.5px;
         font-weight: 600;
         color: #96a0b4;
@@ -1469,29 +1470,29 @@ SOFTWARE.
         flex-shrink: 0;
         font-variant-numeric: tabular-nums;
       }
-      .od-readonly-tag.is-probing {
+      .stb-readonly-tag.is-probing {
         color: #f6d365;
         background: rgba(242, 201, 76, 0.14);
         border-color: rgba(242, 201, 76, 0.45);
       }
-      .od-readonly-tag.is-complete {
+      .stb-readonly-tag.is-complete {
         color: #74e6b1;
         background: rgba(82, 214, 154, 0.14);
         border-color: rgba(82, 214, 154, 0.42);
       }
 
-      .od-preview-toolbar {
+      .stb-preview-toolbar {
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
         gap: 7px;
       }
-      .od-pill-group {
+      .stb-pill-group {
         display: flex;
         gap: 5px;
         flex-wrap: wrap;
       }
-      .od-pill {
+      .stb-pill {
         background: #171a22;
         color: #9ca5b8;
         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1504,38 +1505,38 @@ SOFTWARE.
         font-variant-numeric: tabular-nums;
         transition: background-color 0.13s ease, color 0.13s ease, border-color 0.13s ease;
       }
-      .od-pill:hover {
+      .stb-pill:hover {
         color: #f1f4fa;
         border-color: rgba(255, 255, 255, 0.20);
         background: #1f2430;
       }
-      .od-pill.active {
+      .stb-pill.active {
         background: rgba(242, 201, 76, 0.16);
         color: #f7d66b;
         border-color: rgba(242, 201, 76, 0.56);
         font-weight: 700;
       }
 
-      .od-search-row {
+      .stb-search-row {
         display: flex;
         align-items: center;
         gap: 7px;
       }
-      .od-search-box {
+      .stb-search-box {
         position: relative;
         flex: 1;
         min-width: 160px;
         display: flex;
         align-items: center;
       }
-      .od-search-icon {
+      .stb-search-icon {
         position: absolute;
         left: 10px;
         color: #7c8599;
         pointer-events: none;
         display: inline-flex;
       }
-      .od-input {
+      .stb-input {
         width: 100%;
         height: 31px;
         background: #0b0d12;
@@ -1547,15 +1548,15 @@ SOFTWARE.
         outline: none;
         transition: border-color 0.14s ease, background-color 0.14s ease;
       }
-      .od-input::placeholder { color: #6e778b; }
-      .od-input:focus {
+      .stb-input::placeholder { color: #6e778b; }
+      .stb-input:focus {
         border-color: rgba(242, 201, 76, 0.65);
         background: #0e1017;
       }
-      #od-sort-btn {
+      #stb-sort-btn {
         height: 31px;
       }
-      .od-search-clear {
+      .stb-search-clear {
         position: absolute;
         right: 6px;
         width: 20px;
@@ -1570,14 +1571,14 @@ SOFTWARE.
         justify-content: center;
         padding: 0;
       }
-      .od-search-clear.show { display: inline-flex; }
-      .od-search-clear:hover {
+      .stb-search-clear.show { display: inline-flex; }
+      .stb-search-clear:hover {
         background: rgba(255, 255, 255, 0.10);
         color: #f1f4fa;
       }
 
       /* ─── 代理人卡片列表（全高独立滚动） ─── */
-      #od-zzz-list {
+      #stb-zzz-list {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
@@ -1589,12 +1590,12 @@ SOFTWARE.
         flex-direction: column;
         gap: 6px;
       }
-      #od-zzz-list::-webkit-scrollbar { width: 6px; }
-      #od-zzz-list::-webkit-scrollbar-track { background: transparent; }
-      #od-zzz-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
-      #od-zzz-list::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+      #stb-zzz-list::-webkit-scrollbar { width: 6px; }
+      #stb-zzz-list::-webkit-scrollbar-track { background: transparent; }
+      #stb-zzz-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+      #stb-zzz-list::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
 
-      .od-empty-state {
+      .stb-empty-state {
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -1605,7 +1606,7 @@ SOFTWARE.
         padding: 32px 20px;
         text-align: center;
       }
-      .od-empty-icon {
+      .stb-empty-icon {
         width: 40px;
         height: 40px;
         border-radius: 12px;
@@ -1616,19 +1617,19 @@ SOFTWARE.
         align-items: center;
         justify-content: center;
       }
-      .od-empty-title {
+      .stb-empty-title {
         font-size: 13px;
         font-weight: 700;
         color: #d4dce9;
       }
-      .od-empty-sub {
+      .stb-empty-sub {
         font-size: 11.5px;
         color: #858fa3;
         max-width: 340px;
         line-height: 1.55;
       }
 
-      .od-av-card {
+      .stb-av-card {
         background: #161921;
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-left: 3px solid #596378;
@@ -1639,24 +1640,24 @@ SOFTWARE.
         gap: 6px;
         transition: background-color 0.13s ease, border-color 0.13s ease, box-shadow 0.13s ease;
       }
-      .od-av-card:hover {
+      .stb-av-card:hover {
         background: #1c202a;
         border-color: rgba(255, 255, 255, 0.15);
       }
-      .od-av-card.is-s { border-left-color: #f2c94c; }
-      .od-av-card.is-a { border-left-color: #b182ff; }
-      .od-extra-tools, .od-extra-choice {
+      .stb-av-card.is-s { border-left-color: #f2c94c; }
+      .stb-av-card.is-a { border-left-color: #b182ff; }
+      .stb-extra-tools, .stb-extra-choice {
         display: flex;
         align-items: center;
         gap: 6px;
         font-size: 12px;
         color: #c8d1e2;
       }
-      .od-extra-tools { flex-wrap: wrap; }
-      .od-extra-tools[hidden] { display: none; }
-      #od-extra-count { margin-right: auto; }
-      .od-extra-choice { cursor: pointer; white-space: nowrap; }
-      .od-extra-choice input {
+      .stb-extra-tools { flex-wrap: wrap; }
+      .stb-extra-tools[hidden] { display: none; }
+      #stb-extra-count { margin-right: auto; }
+      .stb-extra-choice { cursor: pointer; white-space: nowrap; }
+      .stb-extra-choice input {
         appearance: auto;
         accent-color: #f3cc58;
         width: 15px;
@@ -1664,40 +1665,40 @@ SOFTWARE.
         margin: 0;
         cursor: pointer;
       }
-      .od-extra-choice:has(input:checked) { color: #f5d36d; }
-      .od-av-card.is-probing {
+      .stb-extra-choice:has(input:checked) { color: #f5d36d; }
+      .stb-av-card.is-probing {
         background: #1f232e;
         border-color: rgba(242, 201, 76, 0.72);
         box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.24);
       }
 
-      .od-av-row1 {
+      .stb-av-row1 {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
       }
-      .od-av-ident {
+      .stb-av-ident {
         display: flex;
         align-items: center;
         gap: 5px;
         min-width: 0;
         flex-wrap: wrap;
       }
-      .od-av-name {
+      .stb-av-name {
         font-weight: 700;
         font-size: 13px;
         color: #f5f7fc;
         white-space: nowrap;
       }
-      .od-av-right {
+      .stb-av-right {
         display: flex;
         align-items: center;
         gap: 5px;
         flex-shrink: 0;
       }
 
-      .od-badge {
+      .stb-badge {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -1709,61 +1710,61 @@ SOFTWARE.
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
-      .od-b-s { background: rgba(242, 201, 76, 0.16); color: #f9d870; border: 1px solid rgba(242, 201, 76, 0.44); }
-      .od-b-a { background: rgba(177, 130, 255, 0.15); color: #d8b8ff; border: 1px solid rgba(177, 130, 255, 0.42); }
-      .od-b-meta {
+      .stb-b-s { background: rgba(242, 201, 76, 0.16); color: #f9d870; border: 1px solid rgba(242, 201, 76, 0.44); }
+      .stb-b-a { background: rgba(177, 130, 255, 0.15); color: #d8b8ff; border: 1px solid rgba(177, 130, 255, 0.42); }
+      .stb-b-meta {
         background: rgba(255, 255, 255, 0.05);
         color: #c2cadb;
         border: 1px solid rgba(255, 255, 255, 0.10);
         font-weight: 600;
       }
-      .od-b-builtin {
+      .stb-b-builtin {
         background: rgba(255, 255, 255, 0.03);
         color: #8c96aa;
         border: 1px solid rgba(255, 255, 255, 0.08);
         font-weight: 500;
       }
-      .od-b-rec {
+      .stb-b-rec {
         background: rgba(103, 211, 250, 0.11);
         color: #7cd8fb;
         border: 1px solid rgba(103, 211, 250, 0.30);
         font-weight: 600;
       }
-      .od-el-dot {
+      .stb-el-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
         flex-shrink: 0;
       }
-      .od-b-rank {
+      .stb-b-rank {
         background: rgba(255, 255, 255, 0.05);
         color: #b4bdcf;
         border: 1px solid rgba(255, 255, 255, 0.09);
         font-weight: 600;
       }
-      .od-b-rank-max {
+      .stb-b-rank-max {
         background: rgba(177, 130, 255, 0.16);
         color: #dec7ff;
         border: 1px solid rgba(177, 130, 255, 0.42);
       }
-      .od-b-lv-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
-      .od-b-lv-cap { background: rgba(245, 174, 74, 0.15); color: #ffc670; border: 1px solid rgba(245, 174, 74, 0.38); }
-      .od-b-lv-mid { background: rgba(107, 182, 255, 0.14); color: #94cbff; border: 1px solid rgba(107, 182, 255, 0.34); }
-      .od-b-locked { background: rgba(255, 255, 255, 0.05); color: #96a0b4; border: 1px solid rgba(255, 255, 255, 0.10); font-weight: 600; }
-      .od-b-core-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
-      .od-b-core-mid { background: rgba(245, 174, 74, 0.14); color: #f6c077; border: 1px solid rgba(245, 174, 74, 0.34); }
-      .od-b-probing {
+      .stb-b-lv-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .stb-b-lv-cap { background: rgba(245, 174, 74, 0.15); color: #ffc670; border: 1px solid rgba(245, 174, 74, 0.38); }
+      .stb-b-lv-mid { background: rgba(107, 182, 255, 0.14); color: #94cbff; border: 1px solid rgba(107, 182, 255, 0.34); }
+      .stb-b-locked { background: rgba(255, 255, 255, 0.05); color: #96a0b4; border: 1px solid rgba(255, 255, 255, 0.10); font-weight: 600; }
+      .stb-b-core-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .stb-b-core-mid { background: rgba(245, 174, 74, 0.14); color: #f6c077; border: 1px solid rgba(245, 174, 74, 0.34); }
+      .stb-b-probing {
         background: rgba(242, 201, 76, 0.2);
         color: #ffde7a;
         border: 1px solid rgba(242, 201, 76, 0.72);
       }
-      .od-b-probed {
+      .stb-b-probed {
         background: rgba(82, 214, 154, 0.16);
         color: #7ee8b6;
         border: 1px solid rgba(82, 214, 154, 0.48);
       }
 
-      .od-av-row2 {
+      .stb-av-row2 {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1771,13 +1772,13 @@ SOFTWARE.
         gap: 6px 10px;
         padding-top: 1px;
       }
-      .od-skill-chips {
+      .stb-skill-chips {
         display: inline-flex;
         align-items: center;
         gap: 4px;
         flex-shrink: 0;
       }
-      .od-skill-chip {
+      .stb-skill-chip {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1792,15 +1793,15 @@ SOFTWARE.
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
-      .od-skill-k { color: #858fa4; font-weight: 500; }
-      .od-skill-v { color: #e2e8f5; font-weight: 700; }
-      .od-skill-chip.is-high {
+      .stb-skill-k { color: #858fa4; font-weight: 500; }
+      .stb-skill-v { color: #e2e8f5; font-weight: 700; }
+      .stb-skill-chip.is-high {
         border-color: rgba(82, 214, 154, 0.30);
         background: rgba(82, 214, 154, 0.08);
       }
-      .od-skill-chip.is-high .od-skill-v { color: #85e6b9; }
+      .stb-skill-chip.is-high .stb-skill-v { color: #85e6b9; }
 
-      .od-wp-line {
+      .stb-wp-line {
         display: inline-flex;
         align-items: center;
         gap: 5px;
@@ -1809,7 +1810,7 @@ SOFTWARE.
         font-size: 11px;
         line-height: 1.4;
       }
-      .od-wp-tag {
+      .stb-wp-tag {
         display: inline-flex;
         align-items: center;
         padding: 1px 6px;
@@ -1818,217 +1819,217 @@ SOFTWARE.
         font-weight: 700;
         white-space: nowrap;
       }
-      .od-wp-tag-eq-max { background: rgba(82, 214, 154, 0.13); color: #7be8b3; border: 1px solid rgba(82, 214, 154, 0.34); }
-      .od-wp-tag-eq-low { background: rgba(245, 174, 74, 0.15); color: #ffc870; border: 1px solid rgba(245, 174, 74, 0.36); }
-      .od-wp-tag-bag { background: rgba(103, 211, 250, 0.13); color: #72dbff; border: 1px solid rgba(103, 211, 250, 0.34); }
-      .od-wp-tag-miss { background: rgba(255, 255, 255, 0.05); color: #9ca5b8; border: 1px solid rgba(255, 255, 255, 0.10); }
-      .od-wp-detail {
+      .stb-wp-tag-eq-max { background: rgba(82, 214, 154, 0.13); color: #7be8b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .stb-wp-tag-eq-low { background: rgba(245, 174, 74, 0.15); color: #ffc870; border: 1px solid rgba(245, 174, 74, 0.36); }
+      .stb-wp-tag-bag { background: rgba(103, 211, 250, 0.13); color: #72dbff; border: 1px solid rgba(103, 211, 250, 0.34); }
+      .stb-wp-tag-miss { background: rgba(255, 255, 255, 0.05); color: #9ca5b8; border: 1px solid rgba(255, 255, 255, 0.10); }
+      .stb-wp-detail {
         color: #c8d1e2;
         font-variant-numeric: tabular-nums;
       }
-      .od-wp-extra {
+      .stb-wp-extra {
         color: #8b94a8;
       }
 
       /* ─── 窄屏自动回退为上下结构 ─── */
       @media (max-width: 720px) {
-        #od-zzz-panel {
+        #stb-zzz-panel {
           right: 12px;
           bottom: 68px;
           width: calc(100vw - 24px);
           height: min(86vh, 760px);
         }
-        .od-workspace {
+        .stb-workspace {
           flex-direction: column;
           overflow-y: auto;
         }
-        .od-sidebar {
+        .stb-sidebar {
           width: 100%;
           border-right: none;
           border-bottom: 1px solid rgba(255, 255, 255, 0.08);
           overflow-y: visible;
         }
-        .od-main {
+        .stb-main {
           flex: 1 0 320px;
           min-height: 320px;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .od-spin, #od-zzz-fab.is-running .od-fab-dot { animation: none; }
-        #od-zzz-fab, .od-btn, .od-relay-btn, .od-pill, .od-av-card, .od-progress-bar { transition: none; }
+        .stb-spin, #stb-zzz-fab.is-running .stb-fab-dot { animation: none; }
+        #stb-zzz-fab, .stb-btn, .stb-relay-btn, .stb-pill, .stb-av-card, .stb-progress-bar { transition: none; }
       }
     `;
     document.head.appendChild(style);
 
     const fab = document.createElement('button');
-    fab.id = 'od-zzz-fab';
+    fab.id = 'stb-zzz-fab';
     fab.type = 'button';
-    fab.innerHTML = `<span class="od-fab-dot" aria-hidden="true"></span>${ICONS.logo}<span id="od-fab-label">采集至 OneDragon</span>`;
+    fab.innerHTML = `<span class="stb-fab-dot" aria-hidden="true"></span>${ICONS.team}<span id="stb-fab-label">自动配队采集</span>`;
     document.body.appendChild(fab);
 
     const panel = document.createElement('div');
-    panel.id = 'od-zzz-panel';
+    panel.id = 'stb-zzz-panel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'OneDragon 养成快照采集器');
+    panel.setAttribute('aria-label', 'OneDragon 自动配队采集器');
     panel.innerHTML = `
-      <div class="od-header">
-        <span class="od-brand-icon">${ICONS.logo}</span>
-        <div class="od-title-wrap">
-          <span class="od-title">OneDragon 养成快照采集器</span>
-          <span class="od-ver-pill" title="采集脚本版本">v${escapeHtml(SCRIPT_VERSION)}</span>
-          <span class="od-role-pill" id="od-role-pill">未读取账号</span>
+      <div class="stb-header">
+        <span class="stb-brand-icon">${ICONS.team}</span>
+        <div class="stb-title-wrap">
+          <span class="stb-title">OneDragon 自动配队采集器</span>
+          <span class="stb-ver-pill" title="采集脚本版本">v${escapeHtml(SCRIPT_VERSION)}</span>
+          <span class="stb-role-pill" id="stb-role-pill">未读取账号</span>
         </div>
-        <button class="od-btn od-btn-ghost" type="button" id="od-close-btn" title="收起面板 (Esc)">${ICONS.close}<span>收起</span></button>
+        <button class="stb-btn stb-btn-ghost" type="button" id="stb-close-btn" title="收起面板 (Esc)">${ICONS.close}<span>收起</span></button>
       </div>
 
-      <div class="od-workspace">
-        <aside class="od-sidebar" aria-label="采集控制区">
-          <div class="od-summary-grid" id="od-summary-grid">
-            <div class="od-stat-cell">
-              <span class="od-stat-label">已拥有代理人</span>
-              <span class="od-stat-value" id="od-stat-owned"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub" id="od-stat-total-sub">等待采集</span>
+      <div class="stb-workspace">
+        <aside class="stb-sidebar" aria-label="采集控制区">
+          <div class="stb-summary-grid" id="stb-summary-grid">
+            <div class="stb-stat-cell">
+              <span class="stb-stat-label">已拥有代理人</span>
+              <span class="stb-stat-value" id="stb-stat-owned"><span class="stb-stat-muted">--</span></span>
+              <span class="stb-stat-sub" id="stb-stat-total-sub">等待采集</span>
             </div>
-            <div class="od-stat-cell">
-              <span class="od-stat-label">S / A 级分布</span>
-              <span class="od-stat-value" id="od-stat-rarity"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub">已拥有统计</span>
+            <div class="stb-stat-cell">
+              <span class="stb-stat-label">S / A 级分布</span>
+              <span class="stb-stat-value" id="stb-stat-rarity"><span class="stb-stat-muted">--</span></span>
+              <span class="stb-stat-sub">已拥有统计</span>
             </div>
-            <div class="od-stat-cell">
-              <span class="od-stat-label">专属音擎</span>
-              <span class="od-stat-value" id="od-stat-sig"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub" id="od-stat-sig-sub">含仓库未装备</span>
+            <div class="stb-stat-cell">
+              <span class="stb-stat-label">专属音擎</span>
+              <span class="stb-stat-value" id="stb-stat-sig"><span class="stb-stat-muted">--</span></span>
+              <span class="stb-stat-sub" id="stb-stat-sig-sub">含仓库未装备</span>
             </div>
-            <div class="od-stat-cell">
-              <span class="od-stat-label">未满级代理人</span>
-              <span class="od-stat-value" id="od-stat-unmax"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub">含核心与专武</span>
+            <div class="stb-stat-cell">
+              <span class="stb-stat-label">未满级代理人</span>
+              <span class="stb-stat-value" id="stb-stat-unmax"><span class="stb-stat-muted">--</span></span>
+              <span class="stb-stat-sub">含核心与专武</span>
             </div>
           </div>
 
-          <div class="od-pipeline-card" id="od-pipeline-card">
-            <div class="od-pipeline-head">
+          <div class="stb-pipeline-card" id="stb-pipeline-card">
+            <div class="stb-pipeline-head">
               <span>采集进度</span>
-              <span class="od-pipeline-pct" id="od-pipeline-pct">待开始</span>
+              <span class="stb-pipeline-pct" id="stb-pipeline-pct">待开始</span>
             </div>
-            <div class="od-stage-list">
-              <div class="od-stage-item is-pending" id="od-stage-1">
-                <div class="od-stage-rail">
-                  <span class="od-stage-dot" id="od-stage1-dot">1</span>
-                  <span class="od-stage-line"></span>
+            <div class="stb-stage-list">
+              <div class="stb-stage-item is-pending" id="stb-stage-1">
+                <div class="stb-stage-rail">
+                  <span class="stb-stage-dot" id="stb-stage1-dot">1</span>
+                  <span class="stb-stage-line"></span>
                 </div>
-                <div class="od-stage-body">
-                  <div class="od-stage-name">读取代理人名单与练度</div>
-                  <div class="od-stage-detail" id="od-stage1-detail">等待开始采集</div>
+                <div class="stb-stage-body">
+                  <div class="stb-stage-name">读取代理人名单与练度</div>
+                  <div class="stb-stage-detail" id="stb-stage1-detail">等待开始采集</div>
                 </div>
               </div>
-              <div class="od-stage-item is-pending" id="od-stage-2">
-                <div class="od-stage-rail">
-                  <span class="od-stage-dot" id="od-stage2-dot">2</span>
+              <div class="stb-stage-item is-pending" id="stb-stage-2">
+                <div class="stb-stage-rail">
+                  <span class="stb-stage-dot" id="stb-stage2-dot">2</span>
                 </div>
-                <div class="od-stage-body">
-                  <div class="od-stage-name">采集核心映射与库存</div>
-                  <div class="od-stage-detail" id="od-stage2-detail">读取完成后自动执行，亦可先加选未拥有</div>
+                <div class="stb-stage-body">
+                  <div class="stb-stage-name">采集核心映射与库存</div>
+                  <div class="stb-stage-detail" id="stb-stage2-detail">读取完成后自动执行，亦可先加选未拥有</div>
                 </div>
               </div>
             </div>
-            <div class="od-progress-wrap" id="od-progress-wrap">
-              <div class="od-progress-bar" id="od-progress-bar"></div>
+            <div class="stb-progress-wrap" id="stb-progress-wrap">
+              <div class="stb-progress-bar" id="stb-progress-bar"></div>
             </div>
           </div>
 
-          <div class="od-scope-card" id="od-scope-card">
-            <div class="od-scope-head">
-              <span class="od-scope-title">采集范围</span>
-              <div class="od-scope-group" id="od-scope-group" role="group" aria-label="采集范围">
-                <button class="od-scope-btn" type="button" data-scope="all_owned" title="采集全部已拥有代理人，缺失材料家族自动补探">全部已拥有</button>
-                <button class="od-scope-btn" type="button" data-scope="unmaxed" title="只采未达标代理人，已达标（Lv60 + 核心F + 专武Lv60）跳过">跳过已达标</button>
+          <div class="stb-scope-card" id="stb-scope-card">
+            <div class="stb-scope-head">
+              <span class="stb-scope-title">采集范围</span>
+              <div class="stb-scope-group" id="stb-scope-group" role="group" aria-label="采集范围">
+                <button class="stb-scope-btn" type="button" data-scope="all_owned" title="采集全部已拥有代理人，缺失材料家族自动补探">全部已拥有</button>
+                <button class="stb-scope-btn" type="button" data-scope="unmaxed" title="只采未达标代理人，已达标（Lv60 + 核心F + 专武Lv60）跳过">跳过已达标</button>
               </div>
             </div>
-            <div class="od-scope-hint" id="od-scope-hint">已达标 = Lv60 + 核心技 F + 持有专武则专武 Lv60；缺失材料家族自动补探</div>
+            <div class="stb-scope-hint" id="stb-scope-hint">已达标 = Lv60 + 核心技 F + 持有专武则专武 Lv60；缺失材料家族自动补探</div>
           </div>
 
-          <div class="od-action-stack">
-            <button class="od-relay-btn is-primary" type="button" id="od-collect-btn">
-              <span class="od-relay-num" id="od-collect-num">1</span>
-              <span class="od-relay-text">
-                <span class="od-relay-main" id="od-collect-label">采集快照数据</span>
-                <span class="od-relay-sub" id="od-collect-sub">自动读取练度并采集材料</span>
+          <div class="stb-action-stack">
+            <button class="stb-relay-btn is-primary" type="button" id="stb-collect-btn">
+              <span class="stb-relay-num" id="stb-collect-num">1</span>
+              <span class="stb-relay-text">
+                <span class="stb-relay-main" id="stb-collect-label">采集快照数据</span>
+                <span class="stb-relay-sub" id="stb-collect-sub">自动读取练度并采集材料</span>
               </span>
-              <span class="od-relay-icon" id="od-collect-icon">${ICONS.collect}</span>
+              <span class="stb-relay-icon" id="stb-collect-icon">${ICONS.collect}</span>
             </button>
 
-            <button class="od-relay-btn is-danger" type="button" id="od-stop-btn" style="display:none;">
-              <span class="od-relay-num">${ICONS.stop}</span>
-              <span class="od-relay-text">
-                <span class="od-relay-main">停止采集</span>
-                <span class="od-relay-sub" id="od-stop-sub">等待当前请求结束后汇总已采集数据</span>
+            <button class="stb-relay-btn is-danger" type="button" id="stb-stop-btn" style="display:none;">
+              <span class="stb-relay-num">${ICONS.stop}</span>
+              <span class="stb-relay-text">
+                <span class="stb-relay-main">停止采集</span>
+                <span class="stb-relay-sub" id="stb-stop-sub">等待当前请求结束后汇总已采集数据</span>
               </span>
             </button>
 
-            <button class="od-relay-btn" type="button" id="od-copy-btn" disabled>
-              <span class="od-relay-num" id="od-copy-num">2</span>
-              <span class="od-relay-text">
-                <span class="od-relay-main" id="od-copy-label">复制快照 JSON</span>
-                <span class="od-relay-sub" id="od-copy-sub">完成步骤 1 采集后启用</span>
+            <button class="stb-relay-btn" type="button" id="stb-copy-btn" disabled>
+              <span class="stb-relay-num" id="stb-copy-num">2</span>
+              <span class="stb-relay-text">
+                <span class="stb-relay-main" id="stb-copy-label">复制快照 JSON</span>
+                <span class="stb-relay-sub" id="stb-copy-sub">完成步骤 1 采集后启用</span>
               </span>
-              <span class="od-relay-icon" id="od-copy-icon">${ICONS.copy}</span>
+              <span class="stb-relay-icon" id="stb-copy-icon">${ICONS.copy}</span>
             </button>
 
-            <div class="od-aux-row">
-              <button class="od-btn od-btn-aux-half" type="button" id="od-roster-btn" title="先读取名单并在「未拥有」中手动加选角色">
-                ${ICONS.database}<span id="od-roster-label">先读名单 / 加选</span>
+            <div class="stb-aux-row">
+              <button class="stb-btn stb-btn-aux-half" type="button" id="stb-roster-btn" title="先读取名单并在「未拥有」中手动加选角色">
+                ${ICONS.database}<span id="stb-roster-label">先读名单 / 加选</span>
               </button>
-              <button class="od-btn od-btn-aux-half" type="button" id="od-download-btn" disabled title="导出本地 JSON 文件">
-                ${ICONS.download}<span id="od-download-label">下载 JSON</span>
+              <button class="stb-btn stb-btn-aux-half" type="button" id="stb-download-btn" disabled title="导出本地 JSON 文件">
+                ${ICONS.download}<span id="stb-download-label">下载 JSON</span>
               </button>
             </div>
           </div>
 
-          <div id="od-zzz-status" class="is-idle" role="status" aria-live="polite">
-            <span class="od-status-icon" id="od-status-icon">${ICONS.info}</span>
-            <span class="od-status-text" id="od-status-text">就绪：直接复用当前官方页面登录态，仅本地剪贴板传递数据，无端口监听，不导出 Cookie。</span>
+          <div id="stb-zzz-status" class="is-idle" role="status" aria-live="polite">
+            <span class="stb-status-icon" id="stb-status-icon">${ICONS.info}</span>
+            <span class="stb-status-text" id="stb-status-text">就绪：直接复用当前官方页面登录态，仅本地剪贴板传递数据，无端口监听，不导出 Cookie。</span>
           </div>
         </aside>
 
-        <main class="od-main" aria-label="代理人练度预览区">
-          <div class="od-preview-head">
-            <div class="od-preview-title-row">
-              <span class="od-preview-icon">${ICONS.database}</span>
-              <span class="od-preview-title" id="od-preview-title">代理人练度一览 · 等待采集账号数据</span>
+        <main class="stb-main" aria-label="代理人练度预览区">
+          <div class="stb-preview-head">
+            <div class="stb-preview-title-row">
+              <span class="stb-preview-icon">${ICONS.database}</span>
+              <span class="stb-preview-title" id="stb-preview-title">代理人练度一览 · 等待采集账号数据</span>
             </div>
-            <span class="od-readonly-tag" id="od-probe-counter">待采集</span>
+            <span class="stb-readonly-tag" id="stb-probe-counter">待采集</span>
           </div>
 
-          <div class="od-preview-toolbar">
-            <div class="od-pill-group" id="od-filter-pills">
-              <button class="od-pill active" type="button" data-filter="unlocked">已拥有</button>
-              <button class="od-pill" type="button" data-filter="S">S 级</button>
-              <button class="od-pill" type="button" data-filter="A">A 级</button>
-              <button class="od-pill" type="button" data-filter="unmaxed">未满级</button>
-              <button class="od-pill" type="button" data-filter="locked">未拥有</button>
+          <div class="stb-preview-toolbar">
+            <div class="stb-pill-group" id="stb-filter-pills">
+              <button class="stb-pill active" type="button" data-filter="unlocked">已拥有</button>
+              <button class="stb-pill" type="button" data-filter="S">S 级</button>
+              <button class="stb-pill" type="button" data-filter="A">A 级</button>
+              <button class="stb-pill" type="button" data-filter="unmaxed">未满级</button>
+              <button class="stb-pill" type="button" data-filter="locked">未拥有</button>
             </div>
-            <div class="od-search-row">
-              <div class="od-search-box">
-                <span class="od-search-icon">${ICONS.search}</span>
-                <input class="od-input" id="od-search" type="text" placeholder="搜索代理人、属性、特性或音擎名称" aria-label="搜索代理人、属性、特性或音擎名称" />
-                <button class="od-search-clear" type="button" id="od-search-clear" aria-label="清空搜索">${ICONS.clear}</button>
+            <div class="stb-search-row">
+              <div class="stb-search-box">
+                <span class="stb-search-icon">${ICONS.search}</span>
+                <input class="stb-input" id="stb-search" type="text" placeholder="搜索代理人、属性、特性或音擎名称" aria-label="搜索代理人、属性、特性或音擎名称" />
+                <button class="stb-search-clear" type="button" id="stb-search-clear" aria-label="清空搜索">${ICONS.clear}</button>
               </div>
-              <button class="od-btn" type="button" id="od-sort-btn">${ICONS.sortDesc}<span>等级降序</span></button>
+              <button class="stb-btn" type="button" id="stb-sort-btn">${ICONS.sortDesc}<span>等级降序</span></button>
             </div>
-            <div class="od-extra-tools" id="od-extra-tools" hidden>
-              <span id="od-extra-count" aria-live="polite"></span>
-              <button class="od-pill" type="button" id="od-extra-all">全选当前列表</button>
-              <button class="od-pill" type="button" id="od-extra-clear">清空加选</button>
+            <div class="stb-extra-tools" id="stb-extra-tools" hidden>
+              <span id="stb-extra-count" aria-live="polite"></span>
+              <button class="stb-pill" type="button" id="stb-extra-all">全选当前列表</button>
+              <button class="stb-pill" type="button" id="stb-extra-clear">清空加选</button>
             </div>
           </div>
 
-          <div id="od-zzz-list">
-            <div class="od-empty-state">
-              <span class="od-empty-icon">${ICONS.database}</span>
-              <div class="od-empty-title">尚未采集代理人数据</div>
-              <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选」勾选未拥有及预告代理人后再采集。</div>
+          <div id="stb-zzz-list">
+            <div class="stb-empty-state">
+              <span class="stb-empty-icon">${ICONS.database}</span>
+              <div class="stb-empty-title">尚未采集代理人数据</div>
+              <div class="stb-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选」勾选未拥有及预告代理人后再采集。</div>
             </div>
           </div>
         </main>
@@ -2036,58 +2037,58 @@ SOFTWARE.
     `;
     document.body.appendChild(panel);
 
-    const fabLabelEl = fab.querySelector('#od-fab-label');
-    const statusBar = panel.querySelector('#od-zzz-status');
-    const statusIconEl = panel.querySelector('#od-status-icon');
-    const statusTextEl = panel.querySelector('#od-status-text');
-    const listEl = panel.querySelector('#od-zzz-list');
-    const searchEl = panel.querySelector('#od-search');
-    const searchClearBtn = panel.querySelector('#od-search-clear');
-    const rolePill = panel.querySelector('#od-role-pill');
-    const previewTitleEl = panel.querySelector('#od-preview-title');
-    const probeCounterEl = panel.querySelector('#od-probe-counter');
+    const fabLabelEl = fab.querySelector('#stb-fab-label');
+    const statusBar = panel.querySelector('#stb-zzz-status');
+    const statusIconEl = panel.querySelector('#stb-status-icon');
+    const statusTextEl = panel.querySelector('#stb-status-text');
+    const listEl = panel.querySelector('#stb-zzz-list');
+    const searchEl = panel.querySelector('#stb-search');
+    const searchClearBtn = panel.querySelector('#stb-search-clear');
+    const rolePill = panel.querySelector('#stb-role-pill');
+    const previewTitleEl = panel.querySelector('#stb-preview-title');
+    const probeCounterEl = panel.querySelector('#stb-probe-counter');
 
-    const statOwnedEl = panel.querySelector('#od-stat-owned');
-    const statTotalSubEl = panel.querySelector('#od-stat-total-sub');
-    const statRarityEl = panel.querySelector('#od-stat-rarity');
-    const statSigEl = panel.querySelector('#od-stat-sig');
-    const statSigSubEl = panel.querySelector('#od-stat-sig-sub');
-    const statUnmaxEl = panel.querySelector('#od-stat-unmax');
+    const statOwnedEl = panel.querySelector('#stb-stat-owned');
+    const statTotalSubEl = panel.querySelector('#stb-stat-total-sub');
+    const statRarityEl = panel.querySelector('#stb-stat-rarity');
+    const statSigEl = panel.querySelector('#stb-stat-sig');
+    const statSigSubEl = panel.querySelector('#stb-stat-sig-sub');
+    const statUnmaxEl = panel.querySelector('#stb-stat-unmax');
 
-    const pipelinePctEl = panel.querySelector('#od-pipeline-pct');
-    const stage1Item = panel.querySelector('#od-stage-1');
-    const stage1Dot = panel.querySelector('#od-stage1-dot');
-    const stage1DetailEl = panel.querySelector('#od-stage1-detail');
-    const stage2Item = panel.querySelector('#od-stage-2');
-    const stage2Dot = panel.querySelector('#od-stage2-dot');
-    const stage2DetailEl = panel.querySelector('#od-stage2-detail');
-    const progressWrap = panel.querySelector('#od-progress-wrap');
-    const progressBar = panel.querySelector('#od-progress-bar');
+    const pipelinePctEl = panel.querySelector('#stb-pipeline-pct');
+    const stage1Item = panel.querySelector('#stb-stage-1');
+    const stage1Dot = panel.querySelector('#stb-stage1-dot');
+    const stage1DetailEl = panel.querySelector('#stb-stage1-detail');
+    const stage2Item = panel.querySelector('#stb-stage-2');
+    const stage2Dot = panel.querySelector('#stb-stage2-dot');
+    const stage2DetailEl = panel.querySelector('#stb-stage2-detail');
+    const progressWrap = panel.querySelector('#stb-progress-wrap');
+    const progressBar = panel.querySelector('#stb-progress-bar');
 
-    const collectBtn = panel.querySelector('#od-collect-btn');
-    const collectNumEl = panel.querySelector('#od-collect-num');
-    const collectLabelEl = panel.querySelector('#od-collect-label');
-    const collectSubEl = panel.querySelector('#od-collect-sub');
-    const collectIconEl = panel.querySelector('#od-collect-icon');
-    const stopBtn = panel.querySelector('#od-stop-btn');
-    const stopSubEl = panel.querySelector('#od-stop-sub');
-    const rosterBtn = panel.querySelector('#od-roster-btn');
-    const rosterLabelEl = panel.querySelector('#od-roster-label');
-    const copyBtn = panel.querySelector('#od-copy-btn');
-    const copyNumEl = panel.querySelector('#od-copy-num');
-    const copyLabelEl = panel.querySelector('#od-copy-label');
-    const copySubEl = panel.querySelector('#od-copy-sub');
-    const copyIconEl = panel.querySelector('#od-copy-icon');
-    const downloadBtn = panel.querySelector('#od-download-btn');
-    const downloadLabelEl = panel.querySelector('#od-download-label');
-    const sortBtn = panel.querySelector('#od-sort-btn');
-    const filterPillsEl = panel.querySelector('#od-filter-pills');
-    const extraTools = panel.querySelector('#od-extra-tools');
-    const extraCount = panel.querySelector('#od-extra-count');
-    const extraAll = panel.querySelector('#od-extra-all');
-    const extraClear = panel.querySelector('#od-extra-clear');
-    const scopeGroupEl = panel.querySelector('#od-scope-group');
-    const scopeHintEl = panel.querySelector('#od-scope-hint');
+    const collectBtn = panel.querySelector('#stb-collect-btn');
+    const collectNumEl = panel.querySelector('#stb-collect-num');
+    const collectLabelEl = panel.querySelector('#stb-collect-label');
+    const collectSubEl = panel.querySelector('#stb-collect-sub');
+    const collectIconEl = panel.querySelector('#stb-collect-icon');
+    const stopBtn = panel.querySelector('#stb-stop-btn');
+    const stopSubEl = panel.querySelector('#stb-stop-sub');
+    const rosterBtn = panel.querySelector('#stb-roster-btn');
+    const rosterLabelEl = panel.querySelector('#stb-roster-label');
+    const copyBtn = panel.querySelector('#stb-copy-btn');
+    const copyNumEl = panel.querySelector('#stb-copy-num');
+    const copyLabelEl = panel.querySelector('#stb-copy-label');
+    const copySubEl = panel.querySelector('#stb-copy-sub');
+    const copyIconEl = panel.querySelector('#stb-copy-icon');
+    const downloadBtn = panel.querySelector('#stb-download-btn');
+    const downloadLabelEl = panel.querySelector('#stb-download-label');
+    const sortBtn = panel.querySelector('#stb-sort-btn');
+    const filterPillsEl = panel.querySelector('#stb-filter-pills');
+    const extraTools = panel.querySelector('#stb-extra-tools');
+    const extraCount = panel.querySelector('#stb-extra-count');
+    const extraAll = panel.querySelector('#stb-extra-all');
+    const extraClear = panel.querySelector('#stb-extra-clear');
+    const scopeGroupEl = panel.querySelector('#stb-scope-group');
+    const scopeHintEl = panel.querySelector('#stb-scope-hint');
     loadCollectScope();
 
     function setStatus(msg, level = 'idle') {
@@ -2133,7 +2134,7 @@ SOFTWARE.
 
     function syncScopeControl() {
       if (!scopeGroupEl) return;
-      scopeGroupEl.querySelectorAll('.od-scope-btn').forEach((btn) => {
+      scopeGroupEl.querySelectorAll('.stb-scope-btn').forEach((btn) => {
         const active = btn.dataset.scope === state.collectScope;
         btn.classList.toggle('active', active);
         btn.disabled = state.running;
@@ -2164,7 +2165,7 @@ SOFTWARE.
     }
 
     function restoreExtraIds(role, locked) {
-      const key = `od:zzz:extra-avatars:v1:${roleQuery(role)}`;
+      const key = `stb:zzz:extra-avatars:v1:${roleQuery(role)}`;
       if (state.extraKey !== key) {
         state.extraKey = key;
         state.extraIds.clear();
@@ -2203,7 +2204,7 @@ SOFTWARE.
       } else {
         syncProbedIdsFromCache();
       }
-      PAGE_WIN.__odLastSnapshotJson = '';
+      PAGE_WIN.__stbLastSnapshotJson = '';
     }
 
     function resolveProbeWeaponId(av) {
@@ -2464,7 +2465,7 @@ SOFTWARE.
 
     function syncPipelineUI() {
       const applyStage = (el, dotEl, numStr, st) => {
-        el.className = `od-stage-item is-${st}`;
+        el.className = `stb-stage-item is-${st}`;
         if (st === 'active') dotEl.innerHTML = ICONS.spinnerXs;
         else if (st === 'done') dotEl.innerHTML = ICONS.stepCheck;
         else dotEl.textContent = numStr;
@@ -2492,7 +2493,7 @@ SOFTWARE.
         progressWrap.classList.remove('show');
         progressBar.style.width = '0%';
         fab.classList.remove('is-running', 'is-ready');
-        if (fabLabelEl) fabLabelEl.textContent = '采集至 OneDragon';
+        if (fabLabelEl) fabLabelEl.textContent = '自动配队采集';
         if (state.stage1State === 'error' || state.stage2State === 'error') pipelinePctEl.textContent = '异常中断';
         else if (state.stage1State === 'stopped' || state.stage2State === 'stopped') pipelinePctEl.textContent = '已停止';
         else pipelinePctEl.textContent = state.rosterQuery ? '待确认范围' : '待开始';
@@ -2625,22 +2626,22 @@ SOFTWARE.
       }
 
       if (state.avatars.length > 0) {
-        statOwnedEl.innerHTML = `${unlocked.length}<span class="od-stat-unit">位</span>`;
+        statOwnedEl.innerHTML = `${unlocked.length}<span class="stb-stat-unit">位</span>`;
         statTotalSubEl.textContent = `图鉴总计 ${state.avatars.length} 位`;
-        statRarityEl.innerHTML = `<span class="od-stat-s">S ${sCnt}</span><span class="od-stat-sep">/</span><span class="od-stat-a">A ${aCnt}</span>`;
-        statSigEl.innerHTML = `<span class="${bagSigCnt > 0 ? 'od-stat-cyan' : ''}">${ownedSigCnt}</span><span class="od-stat-unit">把</span>`;
+        statRarityEl.innerHTML = `<span class="stb-stat-s">S ${sCnt}</span><span class="stb-stat-sep">/</span><span class="stb-stat-a">A ${aCnt}</span>`;
+        statSigEl.innerHTML = `<span class="${bagSigCnt > 0 ? 'stb-stat-cyan' : ''}">${ownedSigCnt}</span><span class="stb-stat-unit">把</span>`;
         statSigSubEl.textContent = bagSigCnt > 0 ? `含仓库未装备 ${bagSigCnt} 把` : '含仓库未装备记录';
-        statUnmaxEl.innerHTML = `<span class="${unmaxCnt > 0 ? 'od-stat-amber' : ''}">${unmaxCnt}</span><span class="od-stat-unit">位</span>`;
+        statUnmaxEl.innerHTML = `<span class="${unmaxCnt > 0 ? 'stb-stat-amber' : ''}">${unmaxCnt}</span><span class="stb-stat-unit">位</span>`;
         previewTitleEl.textContent = state.filterMode === 'locked' && !state.running && !state.lastJson
           ? '可加选未拥有代理人（含预告）'
           : `代理人练度一览 · 共 ${unlocked.length} 位已拥有`;
       } else {
-        statOwnedEl.innerHTML = '<span class="od-stat-muted">--</span>';
+        statOwnedEl.innerHTML = '<span class="stb-stat-muted">--</span>';
         statTotalSubEl.textContent = '等待采集';
-        statRarityEl.innerHTML = '<span class="od-stat-muted">--</span>';
-        statSigEl.innerHTML = '<span class="od-stat-muted">--</span>';
+        statRarityEl.innerHTML = '<span class="stb-stat-muted">--</span>';
+        statSigEl.innerHTML = '<span class="stb-stat-muted">--</span>';
         statSigSubEl.textContent = '含仓库未装备';
-        statUnmaxEl.innerHTML = '<span class="od-stat-muted">--</span>';
+        statUnmaxEl.innerHTML = '<span class="stb-stat-muted">--</span>';
         previewTitleEl.textContent = '代理人练度一览 · 等待读取名单';
       }
 
@@ -2660,7 +2661,7 @@ SOFTWARE.
             locked: '未拥有',
           };
 
-      filterPillsEl.querySelectorAll('.od-pill').forEach((btn) => {
+      filterPillsEl.querySelectorAll('.stb-pill').forEach((btn) => {
         const key = btn.dataset.filter;
         btn.textContent = labels[key] || btn.textContent;
         btn.classList.toggle('active', key === state.filterMode);
@@ -2706,22 +2707,22 @@ SOFTWARE.
 
     function buildProbeBadgeHtml(avatarId, catalogMode = isCatalogProbeMode()) {
       if (state.probingAvatarId === avatarId) {
-        return `<span class="od-badge od-b-probing">${ICONS.spinnerXs}<span>采集中</span></span>`;
+        return `<span class="stb-badge stb-b-probing">${ICONS.spinnerXs}<span>采集中</span></span>`;
       }
       if (state.probedIds.has(avatarId)) {
-        return `<span class="od-badge od-b-probed">${ICONS.checkXs}<span>已采</span></span>`;
+        return `<span class="stb-badge stb-b-probed">${ICONS.checkXs}<span>已采</span></span>`;
       }
       if (!state.running && state.lastJson && catalogMode && CATALOG_KNOWN_IDS.has(avatarId)) {
-        return '<span class="od-badge od-b-builtin" title="插件内置静态游戏库已覆盖该角色核心映射与推荐目标">内置映射</span>';
+        return '<span class="stb-badge stb-b-builtin" title="插件内置静态游戏库已覆盖该角色核心映射与推荐目标">内置映射</span>';
       }
       return '';
     }
 
     function updateCardProbeStateInPlace(avatarId) {
-      const card = listEl.querySelector(`.od-av-card[data-avatar-id="${avatarId}"]`);
+      const card = listEl.querySelector(`.stb-av-card[data-avatar-id="${avatarId}"]`);
       if (!card) return;
       card.classList.toggle('is-probing', state.probingAvatarId === avatarId);
-      const slot = card.querySelector('.od-probe-slot');
+      const slot = card.querySelector('.stb-probe-slot');
       if (slot) slot.innerHTML = buildProbeBadgeHtml(avatarId);
     }
 
@@ -2738,16 +2739,16 @@ SOFTWARE.
 
       if (state.avatars.length === 0) {
         listEl.innerHTML = `
-          <div class="od-empty-state">
-            <span class="od-empty-icon">${ICONS.database}</span>
-            <div class="od-empty-title">${state.running ? '正在读取代理人名单…' : '尚未采集代理人数据'}</div>
-            <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选未拥有」勾选未拥有及预告代理人后再采集。</div>
+          <div class="stb-empty-state">
+            <span class="stb-empty-icon">${ICONS.database}</span>
+            <div class="stb-empty-title">${state.running ? '正在读取代理人名单…' : '尚未采集代理人数据'}</div>
+            <div class="stb-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选未拥有」勾选未拥有及预告代理人后再采集。</div>
           </div>
         `;
         return;
       }
       if (visible.length === 0) {
-        listEl.innerHTML = '<div class="od-empty-state"><div class="od-empty-sub">当前筛选条件下无匹配代理人。</div></div>';
+        listEl.innerHTML = '<div class="stb-empty-state"><div class="stb-empty-sub">当前筛选条件下无匹配代理人。</div></div>';
         return;
       }
 
@@ -2757,28 +2758,28 @@ SOFTWARE.
         const card = document.createElement('div');
         const rarityCardCls = av.rarity === 'S' ? 'is-s' : (av.rarity === 'A' ? 'is-a' : '');
         const probingCls = state.probingAvatarId === av.avatar_id ? ' is-probing' : '';
-        card.className = `od-av-card ${rarityCardCls}${av.unlocked ? '' : ' is-locked'}${probingCls}`.trim();
+        card.className = `stb-av-card ${rarityCardCls}${av.unlocked ? '' : ' is-locked'}${probingCls}`.trim();
         card.dataset.avatarId = String(av.avatar_id);
 
-        const rarityCls = av.rarity === 'S' ? 'od-b-s' : 'od-b-a';
+        const rarityCls = av.rarity === 'S' ? 'stb-b-s' : 'stb-b-a';
         const elMeta = ELEMENT_META[av.element_type] || null;
         const profName = PROFESSION_LABELS[av.profession] || '';
         let metaHtml = '';
         if (elMeta || profName) {
           const dotHtml = elMeta
-            ? `<span class="od-el-dot" style="background:${elMeta.color};"></span>`
+            ? `<span class="stb-el-dot" style="background:${elMeta.color};"></span>`
             : '';
           const parts = [elMeta ? elMeta.name : '', profName].filter(Boolean).join(' · ');
-          metaHtml = `<span class="od-badge od-b-meta">${dotHtml}${escapeHtml(parts)}</span>`;
+          metaHtml = `<span class="stb-badge stb-b-meta">${dotHtml}${escapeHtml(parts)}</span>`;
         }
 
-        const rankCls = av.rank >= 6 ? 'od-b-rank-max' : 'od-b-rank';
-        const rankHtml = av.unlocked ? `<span class="od-badge ${rankCls}">${av.rank}影</span>` : '';
+        const rankCls = av.rank >= 6 ? 'stb-b-rank-max' : 'stb-b-rank';
+        const rankHtml = av.unlocked ? `<span class="stb-badge ${rankCls}">${av.rank}影</span>` : '';
         let recBadgeHtml = '';
         if (av.recommended_skills && Object.keys(av.recommended_skills).length > 0) {
           const recParts = NORMAL_SKILL_ITEMS.map((item) => `${item.short}${av.recommended_skills[item.type] || 1}`);
           const recTitle = `${av.recommended_plan_name || '官网推荐方案'}：${recParts.join(' / ')}`;
-          recBadgeHtml = `<span class="od-badge od-b-rec" title="${escapeHtml(recTitle)}">官网推荐</span>`;
+          recBadgeHtml = `<span class="stb-badge stb-b-rec" title="${escapeHtml(recTitle)}">官网推荐</span>`;
         }
 
         const cap = avatarCapFromPromotes(av.promotes);
@@ -2788,35 +2789,35 @@ SOFTWARE.
 
         if (av.unlocked) {
           if (av.level >= 60) {
-            lvHtml = '<span class="od-badge od-b-lv-max">Lv.60 满级</span>';
+            lvHtml = '<span class="stb-badge stb-b-lv-max">Lv.60 满级</span>';
           } else if (av.level === cap && cap < 60) {
-            lvHtml = `<span class="od-badge od-b-lv-cap">Lv.${av.level}/${cap} 待突破</span>`;
+            lvHtml = `<span class="stb-badge stb-b-lv-cap">Lv.${av.level}/${cap} 待突破</span>`;
           } else {
-            lvHtml = `<span class="od-badge od-b-lv-mid">Lv.${av.level}/${cap}</span>`;
+            lvHtml = `<span class="stb-badge stb-b-lv-mid">Lv.${av.level}/${cap}</span>`;
           }
 
           const coreNum = (av.skills && av.skills[5]) || 1;
           const coreChar = CORE_LABELS[coreNum] || '0';
-          coreHtml = `<span class="od-badge ${coreNum >= 7 ? 'od-b-core-max' : 'od-b-core-mid'}">核心 ${coreChar}</span>`;
+          coreHtml = `<span class="stb-badge ${coreNum >= 7 ? 'stb-b-core-max' : 'stb-b-core-mid'}">核心 ${coreChar}</span>`;
 
           const chips = NORMAL_SKILL_ITEMS.map((item) => {
             const baseLv = stripMindscapeBonus((av.skills && av.skills[item.type]) || 1, av.rank);
             const highCls = baseLv >= 11 ? ' is-high' : '';
-            return `<span class="od-skill-chip${highCls}" title="${item.name}基础等级 ${baseLv}"><span class="od-skill-k">${item.short}</span><span class="od-skill-v">${baseLv}</span></span>`;
+            return `<span class="stb-skill-chip${highCls}" title="${item.name}基础等级 ${baseLv}"><span class="stb-skill-k">${item.short}</span><span class="stb-skill-v">${baseLv}</span></span>`;
           }).join('');
-          skillsHtml = `<div class="od-skill-chips">${chips}</div>`;
+          skillsHtml = `<div class="stb-skill-chips">${chips}</div>`;
         } else {
-          lvHtml = `<span class="od-badge od-b-locked">${av.is_teaser ? '版本预告' : '未拥有'}</span>`;
+          lvHtml = `<span class="stb-badge stb-b-locked">${av.is_teaser ? '版本预告' : '未拥有'}</span>`;
         }
 
         const sigSt = resolveSignatureStatus(av, state.weaponMap);
         let wpHtml = '';
         if (sigSt.kind === 'equipped_sig') {
-          const tagCls = sigSt.maxed ? 'od-wp-tag-eq-max' : 'od-wp-tag-eq-low';
+          const tagCls = sigSt.maxed ? 'stb-wp-tag-eq-max' : 'stb-wp-tag-eq-low';
           wpHtml = `
-            <div class="od-wp-line">
-              <span class="od-wp-tag ${tagCls}">专属音擎·已装</span>
-              <span class="od-wp-detail">${escapeHtml(sigSt.sigName)} ${escapeHtml(sigSt.lvText)}</span>
+            <div class="stb-wp-line">
+              <span class="stb-wp-tag ${tagCls}">专属音擎·已装</span>
+              <span class="stb-wp-detail">${escapeHtml(sigSt.sigName)} ${escapeHtml(sigSt.lvText)}</span>
             </div>
           `;
         } else if (sigSt.kind === 'owned_unequipped_sig') {
@@ -2824,10 +2825,10 @@ SOFTWARE.
             ? `当前装备 ${escapeHtml(sigSt.eqDetail.summary)}`
             : '当前未装备音擎';
           wpHtml = `
-            <div class="od-wp-line">
-              <span class="od-wp-tag od-wp-tag-bag">专属音擎·仓库持有</span>
-              <span class="od-wp-detail">${escapeHtml(sigSt.sigName)} ${escapeHtml(sigSt.lvText)}</span>
-              <span class="od-wp-extra">（${curNote}）</span>
+            <div class="stb-wp-line">
+              <span class="stb-wp-tag stb-wp-tag-bag">专属音擎·仓库持有</span>
+              <span class="stb-wp-detail">${escapeHtml(sigSt.sigName)} ${escapeHtml(sigSt.lvText)}</span>
+              <span class="stb-wp-extra">（${curNote}）</span>
             </div>
           `;
         } else if (av.unlocked) {
@@ -2836,10 +2837,10 @@ SOFTWARE.
             ? `当前装备 ${escapeHtml(sigSt.eqDetail.summary)}`
             : '当前未装备音擎';
           wpHtml = `
-            <div class="od-wp-line">
-              <span class="od-wp-tag od-wp-tag-miss">未持有专属音擎</span>
-              <span class="od-wp-detail">${sigLabel}</span>
-              <span class="od-wp-extra">· ${curNote}</span>
+            <div class="stb-wp-line">
+              <span class="stb-wp-tag stb-wp-tag-miss">未持有专属音擎</span>
+              <span class="stb-wp-detail">${sigLabel}</span>
+              <span class="stb-wp-extra">· ${curNote}</span>
             </div>
           `;
         } else {
@@ -2849,8 +2850,8 @@ SOFTWARE.
                 : '未收录的新版本代理人，采集时将自动补采映射与推荐方案')
             : '勾选后采集核心材料与库存，不会自动加入培养计划';
           wpHtml = `
-            <div class="od-wp-line">
-              <span class="od-wp-extra">${lockedHint}</span>
+            <div class="stb-wp-line">
+              <span class="stb-wp-extra">${lockedHint}</span>
             </div>
           `;
         }
@@ -2858,25 +2859,25 @@ SOFTWARE.
         const probeBadgeHtml = buildProbeBadgeHtml(av.avatar_id, catalogMode);
 
         card.innerHTML = `
-          <div class="od-av-row1">
-            <div class="od-av-ident">
-              ${av.unlocked ? '' : `<label class="od-extra-choice">
+          <div class="stb-av-row1">
+            <div class="stb-av-ident">
+              ${av.unlocked ? '' : `<label class="stb-extra-choice">
                 <input type="checkbox" data-extra-id="${av.avatar_id}" aria-label="采集${escapeHtml(av.name)}"
                   ${state.extraIds.has(av.avatar_id) ? 'checked' : ''} ${state.running ? 'disabled' : ''}>采集
               </label>`}
-              <span class="od-badge ${rarityCls}">${escapeHtml(av.rarity || '?')}</span>
-              <span class="od-av-name">${escapeHtml(av.name)}</span>
+              <span class="stb-badge ${rarityCls}">${escapeHtml(av.rarity || '?')}</span>
+              <span class="stb-av-name">${escapeHtml(av.name)}</span>
               ${metaHtml}
               ${rankHtml}
               ${recBadgeHtml}
             </div>
-            <div class="od-av-right">
-              <span class="od-probe-slot">${probeBadgeHtml}</span>
+            <div class="stb-av-right">
+              <span class="stb-probe-slot">${probeBadgeHtml}</span>
               ${lvHtml}
               ${coreHtml}
             </div>
           </div>
-          <div class="od-av-row2">
+          <div class="stb-av-row2">
             ${skillsHtml}
             ${wpHtml}
           </div>
@@ -2890,7 +2891,7 @@ SOFTWARE.
 
     syncScopeControl();
     fab.addEventListener('click', () => panel.classList.toggle('open'));
-    panel.querySelector('#od-close-btn').addEventListener('click', () => panel.classList.remove('open'));
+    panel.querySelector('#stb-close-btn').addEventListener('click', () => panel.classList.remove('open'));
     if (typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && panel.classList.contains('open')) {
@@ -2911,7 +2912,7 @@ SOFTWARE.
     });
 
     filterPillsEl.addEventListener('click', async (e) => {
-      const btn = e.target.closest('.od-pill');
+      const btn = e.target.closest('.stb-pill');
       if (!btn || !btn.dataset.filter) return;
       state.filterMode = btn.dataset.filter;
       listEl.scrollTop = 0;
@@ -2945,7 +2946,7 @@ SOFTWARE.
 
     scopeGroupEl.addEventListener('click', (event) => {
       const target = event && event.target;
-      const btn = target && typeof target.closest === 'function' ? target.closest('.od-scope-btn') : null;
+      const btn = target && typeof target.closest === 'function' ? target.closest('.stb-scope-btn') : null;
       if (!btn || !btn.dataset.scope || state.running) return;
       setCollectScope(btn.dataset.scope);
     });
@@ -3574,7 +3575,7 @@ SOFTWARE.
           mapped: completedTargets.length,
           partial,
         };
-        PAGE_WIN.__odLastSnapshotJson = jsonText;
+        PAGE_WIN.__stbLastSnapshotJson = jsonText;
 
         if (partial) {
           state.stage2State = 'stopped';

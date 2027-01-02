@@ -136,37 +136,37 @@ function setup(
     setTimeout(callback, delay) { if (delay < 15000) callback(); }, clearTimeout() {},
   });
   const get = selector => elements.get(selector);
-  const showLocked = () => get('#od-filter-pills').click({
+  const showLocked = () => get('#stb-filter-pills').click({
     target: { closest: () => ({ dataset: { filter: 'locked' } }) },
   });
-  const showUnlocked = () => get('#od-filter-pills').click({
+  const showUnlocked = () => get('#stb-filter-pills').click({
     target: { closest: () => ({ dataset: { filter: 'unlocked' } }) },
   });
-  const toggle = (id, checked) => get('#od-zzz-list').change({
+  const toggle = (id, checked) => get('#stb-zzz-list').change({
     target: { dataset: { extraId: String(id) }, checked },
   });
-  const clickMain = () => get('#od-collect-btn').click();
-  const clickRoster = () => get('#od-roster-btn').click();
+  const clickMain = () => get('#stb-collect-btn').click();
+  const clickRoster = () => get('#stb-roster-btn').click();
   async function readRoster() {
     const previousCalls = calls.length;
     await clickRoster();
     assert.equal(calls.length, previousCalls);
-    assert.equal(get('#od-collect-label').textContent, '开始采集材料', get('#od-status-text').textContent);
-    assert.equal(get('#od-pipeline-pct').textContent, '待确认范围');
-    assert.equal(get('#od-copy-btn').disabled, true);
-    assert.equal(get('#od-download-btn').disabled, true);
-    assert.ok(!window.__odLastSnapshotJson);
+    assert.equal(get('#stb-collect-label').textContent, '开始采集材料', get('#stb-status-text').textContent);
+    assert.equal(get('#stb-pipeline-pct').textContent, '待确认范围');
+    assert.equal(get('#stb-copy-btn').disabled, true);
+    assert.equal(get('#stb-download-btn').disabled, true);
+    assert.ok(!window.__stbLastSnapshotJson);
   }
   async function collect() {
     await clickMain();
-    const status = get('#od-status-text').textContent;
-    assert.ok(window.__odLastSnapshotJson, status);
-    const counter = get('#od-probe-counter').textContent;
-    return { snapshot: JSON.parse(window.__odLastSnapshotJson), calls, status, counter };
+    const status = get('#stb-status-text').textContent;
+    assert.ok(window.__stbLastSnapshotJson, status);
+    const counter = get('#stb-probe-counter').textContent;
+    return { snapshot: JSON.parse(window.__stbLastSnapshotJson), calls, status, counter };
   }
   return {
     get,
-    panel: body.children.find(child => child.id === 'od-zzz-panel'),
+    panel: body.children.find(child => child.id === 'stb-zzz-panel'),
     showLocked,
     showUnlocked,
     toggle,
@@ -183,47 +183,47 @@ function setup(
 
 test('默认单次点击直接串联读取名单并只采集已拥有角色，图鉴保留全部代理人', async () => {
   const ui = setup();
-  assert.equal(ui.get('#od-collect-label').textContent, '采集快照数据');
-  assert.equal(ui.get('#od-collect-num').textContent, '1');
-  assert.equal(ui.get('#od-copy-num').textContent, '2');
+  assert.equal(ui.get('#stb-collect-label').textContent, '采集快照数据');
+  assert.equal(ui.get('#stb-collect-num').textContent, '1');
+  assert.equal(ui.get('#stb-copy-num').textContent, '2');
   const { snapshot, calls, counter } = await ui.collect();
   assert.deepEqual(calls.map(payload => payload.avatar_id), [101]);
   assert.equal(snapshot.avatars.length, 4);
   assert.deepEqual(Object.keys(snapshot.avatar_materials), ['101']);
   assert.equal(counter, '已采 1 / 1');
-  assert.equal(ui.get('#od-extra-tools').hidden, true);
-  assert.equal(ui.get('#od-copy-btn').disabled, false);
-  assert.equal(ui.get('#od-collect-label').textContent, '重新采集数据');
+  assert.equal(ui.get('#stb-extra-tools').hidden, true);
+  assert.equal(ui.get('#stb-copy-btn').disabled, false);
+  assert.equal(ui.get('#stb-collect-label').textContent, '重新采集数据');
 });
 
 test('先读名单自动展示未拥有且确认前不查材料，完成后增删加选支持增量补采与零请求更新', async () => {
   const ui = setup();
   await ui.readRoster();
-  assert.equal(ui.get('#od-extra-tools').hidden, false);
-  assert.equal(ui.get('#od-collect-num').textContent, '1');
-  assert.equal(ui.get('#od-copy-num').textContent, '2');
+  assert.equal(ui.get('#stb-extra-tools').hidden, false);
+  assert.equal(ui.get('#stb-collect-num').textContent, '1');
+  assert.equal(ui.get('#stb-copy-num').textContent, '2');
   assert.match(ui.requests[0], /avatar_basic_list/);
 
   ui.toggle(102, true);
   ui.toggle(103, true);
   ui.toggle(103, false);
   assert.equal(ui.calls.length, 0);
-  assert.equal(ui.get('#od-stage2-detail').textContent, '已拥有 1 位 + 加选 1 位');
-  assert.match(ui.get('#od-collect-sub').textContent, /共 2 位/);
+  assert.equal(ui.get('#stb-stage2-detail').textContent, '已拥有 1 位 + 加选 1 位');
+  assert.match(ui.get('#stb-collect-sub').textContent, /共 2 位/);
 
   const { snapshot, calls, counter } = await ui.collect();
   assert.equal(ui.requests.filter(url => url.includes('avatar_basic_list')).length, 1);
   assert.deepEqual(calls.map(payload => payload.avatar_id), [101, 102]);
   assert.deepEqual(snapshot.selected_avatar_ids, [101]);
   assert.equal(counter, '已采 2 / 2');
-  assert.equal(ui.get('#od-copy-btn').disabled, false);
+  assert.equal(ui.get('#stb-copy-btn').disabled, false);
 
   // 增选 103：旧快照失效，只增量补采 103（不重查 101/102，不重读名单）
   ui.toggle(103, true);
-  assert.equal(ui.get('#od-copy-btn').disabled, true);
-  assert.equal(ui.get('#od-download-btn').disabled, true);
-  assert.equal(ui.get('#od-collect-label').textContent, '补采新增材料');
-  assert.match(ui.get('#od-collect-sub').textContent, /补采 1 位 · 复用 2 位/);
+  assert.equal(ui.get('#stb-copy-btn').disabled, true);
+  assert.equal(ui.get('#stb-download-btn').disabled, true);
+  assert.equal(ui.get('#stb-collect-label').textContent, '补采新增材料');
+  assert.match(ui.get('#stb-collect-sub').textContent, /补采 1 位 · 复用 2 位/);
   const added = await ui.collect();
   assert.deepEqual(added.calls.map(payload => payload.avatar_id), [101, 102, 103]);
   assert.deepEqual(Object.keys(added.snapshot.avatar_materials), ['101', '102', '103']);
@@ -232,8 +232,8 @@ test('先读名单自动展示未拥有且确认前不查材料，完成后增�
   // 取消 102 和 103：旧快照失效，复用缓存零网络请求更新快照
   ui.toggle(102, false);
   ui.toggle(103, false);
-  assert.equal(ui.get('#od-copy-btn').disabled, true);
-  assert.equal(ui.get('#od-collect-label').textContent, '更新快照数据');
+  assert.equal(ui.get('#stb-copy-btn').disabled, true);
+  assert.equal(ui.get('#stb-collect-label').textContent, '更新快照数据');
   const trimmed = await ui.collect();
   assert.deepEqual(trimmed.calls.map(payload => payload.avatar_id), [101, 102, 103]);
   assert.deepEqual(Object.keys(trimmed.snapshot.avatar_materials), ['101']);
@@ -248,8 +248,8 @@ test('先读名单自动展示未拥有且确认前不查材料，完成后增�
 test('未拥有按编号倒序，切换方向不影响已拥有的等级排序或采集范围', async () => {
   const ui = setup();
   await ui.readRoster();
-  const sort = ui.get('#od-sort-btn');
-  const list = ui.get('#od-zzz-list');
+  const sort = ui.get('#stb-sort-btn');
+  const list = ui.get('#stb-zzz-list');
   const visibleIds = () => list.children.at(-1).children.map(card => Number(card.dataset.avatarId));
   assert.match(sort.innerHTML, /编号降序/);
   assert.deepEqual(visibleIds(), [104, 103, 102]);
@@ -270,8 +270,8 @@ test('未拥有按编号倒序，切换方向不影响已拥有的等级排序�
 test('完成后点击重新读取名单停在待确认范围，点击重新采集数据清空缓存全量重采', async () => {
   const ui = setup();
   await ui.collect();
-  assert.equal(ui.get('#od-collect-label').textContent, '重新采集数据');
-  assert.equal(ui.get('#od-roster-label').textContent, '重新读取名单');
+  assert.equal(ui.get('#stb-collect-label').textContent, '重新采集数据');
+  assert.equal(ui.get('#stb-roster-label').textContent, '重新读取名单');
 
   await ui.readRoster();
   assert.equal(ui.requests.filter(url => url.includes('avatar_basic_list')).length, 2);
@@ -292,8 +292,8 @@ test('阶段之间切换账号时先更新名单，等待新账号确认', async
   ui.role.game_uid = '98765432';
   await ui.clickMain();
   assert.equal(ui.calls.length, 0);
-  assert.match(ui.get('#od-status-text').textContent, /重新确认/);
-  assert.equal(ui.get('#od-extra-count').textContent, '已加选 0 位');
+  assert.match(ui.get('#stb-status-text').textContent, /重新确认/);
+  assert.equal(ui.get('#stb-extra-count').textContent, '已加选 0 位');
   const { snapshot, calls } = await ui.collect();
   assert.equal(snapshot.role.uid, '***5432');
   assert.deepEqual(calls.map(payload => payload.avatar_id), [101]);
@@ -302,10 +302,10 @@ test('阶段之间切换账号时先更新名单，等待新账号确认', async
 test('停止读取后可以重试，连续点击不会越过确认步骤', async () => {
   const ui = setup();
   const pending = ui.clickRoster();
-  ui.get('#od-stop-btn').click();
+  ui.get('#stb-stop-btn').click();
   await pending;
-  assert.equal(ui.get('#od-collect-label').textContent, '采集快照数据');
-  assert.equal(ui.get('#od-copy-btn').disabled, true);
+  assert.equal(ui.get('#stb-collect-label').textContent, '采集快照数据');
+  assert.equal(ui.get('#stb-copy-btn').disabled, true);
   await Promise.all([ui.readRoster(), ui.clickMain()]);
   assert.equal(ui.calls.length, 0);
 });
@@ -324,14 +324,14 @@ test('刷新后读取名单或打开未拥有均恢复选择，取消、全选�
   assert.deepEqual(direct.snapshot.selected_avatar_ids, [101]);
   const refreshed = setup(0, { storage });
   await refreshed.showLocked();
-  assert.equal(refreshed.get('#od-extra-count').textContent, '已加选 1 位');
-  assert.match(refreshed.get('#od-stage2-detail').textContent, /加选 1 位/);
-  refreshed.get('#od-extra-all').click();
+  assert.equal(refreshed.get('#stb-extra-count').textContent, '已加选 1 位');
+  assert.match(refreshed.get('#stb-stage2-detail').textContent, /加选 1 位/);
+  refreshed.get('#stb-extra-all').click();
 
   const all = setup(0, { storage });
   await all.showLocked();
-  assert.equal(all.get('#od-extra-count').textContent, '已加选 3 位');
-  all.get('#od-extra-clear').click();
+  assert.equal(all.get('#stb-extra-count').textContent, '已加选 3 位');
+  all.get('#stb-extra-clear').click();
   assert.equal(storage.size, 0);
   const cleared = await setup(0, { storage }).collect();
   assert.deepEqual(cleared.calls.map(payload => payload.avatar_id), [101]);
@@ -358,7 +358,7 @@ test('保存失败时提示并沿用本页的选择', async () => {
   const ui = setup(0, { storage });
   await ui.showLocked();
   ui.toggle(102, true);
-  assert.match(ui.get('#od-status-text').textContent, /未能保存/);
+  assert.match(ui.get('#stb-status-text').textContent, /未能保存/);
   const { calls } = await ui.collect();
   assert.deepEqual(calls.map(payload => payload.avatar_id), [101, 102]);
 });
@@ -366,13 +366,13 @@ test('保存失败时提示并沿用本页的选择', async () => {
 test('按搜索结果全选和清空不影响已拥有角色', async () => {
   const ui = setup();
   await ui.showLocked();
-  ui.get('#od-extra-all').click();
-  ui.get('#od-extra-clear').click();
-  ui.get('#od-search').value = '其他';
-  ui.get('#od-search').input();
-  ui.get('#od-extra-all').click();
-  ui.get('#od-search').value = '';
-  ui.get('#od-search').input();
+  ui.get('#stb-extra-all').click();
+  ui.get('#stb-extra-clear').click();
+  ui.get('#stb-search').value = '其他';
+  ui.get('#stb-search').input();
+  ui.get('#stb-extra-all').click();
+  ui.get('#stb-search').value = '';
+  ui.get('#stb-search').input();
   const { calls } = await ui.collect();
   assert.deepEqual(calls.map(payload => payload.avatar_id), [101, 104]);
 });
@@ -380,7 +380,7 @@ test('按搜索结果全选和清空不影响已拥有角色', async () => {
 async function collectAll(failureConfig, options = {}) {
   const ui = setup(failureConfig, options);
   await ui.showLocked();
-  ui.get('#od-extra-all').click();
+  ui.get('#stb-extra-all').click();
   return ui.collect();
 }
 
@@ -553,8 +553,8 @@ test('重复 skill_type 取最大值并拒绝布尔/对象等非数字类型，�
   uiSwitch.toggle(102, true);
   await uiSwitch.clickMain();
   assert.equal(uiSwitch.calls.length, 0);
-  assert.match(uiSwitch.get('#od-status-text').textContent, /账号或区服已变更/);
-  assert.equal(uiSwitch.get('#od-collect-label').textContent, '开始采集材料');
+  assert.match(uiSwitch.get('#stb-status-text').textContent, /账号或区服已变更/);
+  assert.equal(uiSwitch.get('#stb-collect-label').textContent, '开始采集材料');
 
   // 失败分支（非零 retcode）期间切换账号：同样必须立即中断并重读名单，不得继续用旧 q 调 avatar_calc
   let switchedOnFail = false;
@@ -571,8 +571,8 @@ test('重复 skill_type 取最大值并拒绝布尔/对象等非数字类型，�
   uiSwitchFail.toggle(102, true);
   await uiSwitchFail.clickMain();
   assert.equal(uiSwitchFail.calls.length, 0);
-  assert.match(uiSwitchFail.get('#od-status-text').textContent, /账号或区服已变更/);
-  assert.equal(uiSwitchFail.get('#od-collect-label').textContent, '开始采集材料');
+  assert.match(uiSwitchFail.get('#stb-status-text').textContent, /账号或区服已变更/);
+  assert.equal(uiSwitchFail.get('#stb-collect-label').textContent, '开始采集材料');
 });
 
 test('同批未拥有详情仅返回部分角色时，只缓存已返回角色、缺失角色可重试', async () => {
@@ -717,9 +717,9 @@ test('全部已拥有模式：采集所有已拥有角色并仅补探缺失材�
   }));
   const env = runCatalogScenario({ list, weapons });
 
-  await env.elements.get('#od-collect-btn').click();
-  const snap = JSON.parse(env.window.__odLastSnapshotJson);
-  const status = env.elements.get('#od-status-text').textContent;
+  await env.elements.get('#stb-collect-btn').click();
+  const snap = JSON.parse(env.window.__stbLastSnapshotJson);
+  const status = env.elements.get('#stb-status-text').textContent;
   // 1) 先采全部已拥有（含已知非探针 1141），再补采未知新角色 1999，最后仅补探缺失材料家族：
   //    18 探针中除被 1141 覆盖掉的 1081 外全部按贪心补齐；未拥有且未加选的已知 1091 不采
   const expectedCalls = [1011, 1041, 1141, 1999, 1071, 1331, 1051, 1491, 1561, 1601, 1101, 1371, 1511, 1611, 1021, 1261, 1361, 1401, 1581];
@@ -746,9 +746,9 @@ test('部分探针名单与缺少特性音擎时不得宣称全游库存：缺�
     { avatar: { id: 1141, name_mi18n: '莱卡恩', rarity: 'S', element_type: 202, avatar_profession: 2 }, unlocked: true },
   ];
   const envPartial = runCatalogScenario({ list: partialList, weapons: [] });
-  await envPartial.elements.get('#od-collect-btn').click();
+  await envPartial.elements.get('#stb-collect-btn').click();
   assert.deepEqual(envPartial.calcCalls.map(p => p.avatar_id), [CATALOG_PROBES[0], 1141]);
-  assert.doesNotMatch(envPartial.elements.get('#od-status-text').textContent, /全游库存/);
+  assert.doesNotMatch(envPartial.elements.get('#stb-status-text').textContent, /全游库存/);
 
   // 场景 B：18 探针齐全，但 item_list 缺失特性 7（锋御）音擎 -> 标记部分完成并提示缺失特性，不宣称全游库存
   const fullProbeList = CATALOG_PROBES.map((id, idx) => ({
@@ -765,11 +765,11 @@ test('部分探针名单与缺少特性音擎时不得宣称全游库存：缺�
     id: 14000 + p, name: `特性${p}音擎`, rarity: 'S', profession: p, user_weapon_info: [],
   }));
   const envMissingWp = runCatalogScenario({ list: fullProbeList, weapons: weaponsMissingProf7 });
-  await envMissingWp.elements.get('#od-collect-btn').click();
-  const statusMissingWp = envMissingWp.elements.get('#od-status-text').textContent;
+  await envMissingWp.elements.get('#stb-collect-btn').click();
+  const statusMissingWp = envMissingWp.elements.get('#stb-status-text').textContent;
   assert.match(statusMissingWp, /缺少「锋御」音擎探针/);
   assert.doesNotMatch(statusMissingWp, /全游库存/);
-  assert.match(envMissingWp.elements.get('#od-pipeline-pct').textContent, /部分完成/);
+  assert.match(envMissingWp.elements.get('#stb-pipeline-pct').textContent, /部分完成/);
 
   // 场景 C：即便某个探针角色被标为 is_teaser: true 且 unlocked: true，也必须退出探针模式且绝不附带 weapon_info 或宣称全游库存
   const ownedTeaserProbeList = CATALOG_PROBES.map((id, idx) => ({
@@ -788,12 +788,12 @@ test('部分探针名单与缺少特性音擎时不得宣称全游库存：缺�
     id: 14000 + p, name: `特性${p}音擎`, rarity: 'S', profession: p, user_weapon_info: [],
   }));
   const envOwnedTeaser = runCatalogScenario({ list: ownedTeaserProbeList, weapons: allWeapons });
-  await envOwnedTeaser.elements.get('#od-collect-btn').click();
+  await envOwnedTeaser.elements.get('#stb-collect-btn').click();
   // 退出探针模式后仅采集已拥有的第 1 位，且因 is_teaser=true 绝不带 weapon_info、不宣称全游库存
   assert.deepEqual(envOwnedTeaser.calcCalls.map(p => p.avatar_id), [CATALOG_PROBES[0]]);
   assert.equal(envOwnedTeaser.calcCalls[0].is_teaser, true);
   assert.equal(envOwnedTeaser.calcCalls[0].weapon_info, undefined);
-  assert.doesNotMatch(envOwnedTeaser.elements.get('#od-status-text').textContent, /全游库存/);
+  assert.doesNotMatch(envOwnedTeaser.elements.get('#stb-status-text').textContent, /全游库存/);
 });
 
 test('阶段 2 补读推荐详情遇到 HTTP 429 或风控时立即中止阶段 2，不再发送 avatar_calc', async () => {
@@ -814,12 +814,12 @@ test('阶段 2 补读推荐详情遇到 HTTP 429 或风控时立即中止阶段 
       return null;
     },
   });
-  await env.elements.get('#od-roster-btn').click();
-  env.elements.get('#od-zzz-list').change({ target: { dataset: { extraId: '103' }, checked: true } });
-  await env.elements.get('#od-collect-btn').click();
+  await env.elements.get('#stb-roster-btn').click();
+  env.elements.get('#stb-zzz-list').change({ target: { dataset: { extraId: '103' }, checked: true } });
+  await env.elements.get('#stb-collect-btn').click();
   assert.equal(env.calcCalls.length, 0);
-  assert.equal(env.window.__odLastSnapshotJson, '');
-  assert.match(env.elements.get('#od-status-text').textContent, /HTTP 429/);
+  assert.equal(env.window.__stbLastSnapshotJson, '');
+  assert.match(env.elements.get('#stb-status-text').textContent, /HTTP 429/);
 });
 
 test('阶段 1 读练度与阶段 2 avatar_calc 期间切换账号均立即中止并刷新新账号名单，不混入跨号快照', async () => {
@@ -840,11 +840,11 @@ test('阶段 1 读练度与阶段 2 avatar_calc 期间切换账号均立即中�
       return null;
     },
   });
-  await env1.elements.get('#od-collect-btn').click();
+  await env1.elements.get('#stb-collect-btn').click();
   assert.equal(env1.calcCalls.length, 0);
-  assert.equal(env1.window.__odLastSnapshotJson, '');
-  assert.match(env1.elements.get('#od-status-text').textContent, /账号或区服已变更/);
-  assert.match(env1.elements.get('#od-role-pill').textContent, /9999/);
+  assert.equal(env1.window.__stbLastSnapshotJson, '');
+  assert.match(env1.elements.get('#stb-status-text').textContent, /账号或区服已变更/);
+  assert.match(env1.elements.get('#stb-role-pill').textContent, /9999/);
 
   // 场景 B：阶段 2 avatar_calc 期间切号 -> 丢弃本次返回不生成混合快照，并刷新为新账号名单
   let switchedInCalc = false;
@@ -859,10 +859,10 @@ test('阶段 1 读练度与阶段 2 avatar_calc 期间切换账号均立即中�
       return null;
     },
   });
-  await env2.elements.get('#od-collect-btn').click();
-  assert.equal(env2.window.__odLastSnapshotJson, '');
-  assert.match(env2.elements.get('#od-status-text').textContent, /账号或区服已变更/);
-  assert.match(env2.elements.get('#od-role-pill').textContent, /8888/);
+  await env2.elements.get('#stb-collect-btn').click();
+  assert.equal(env2.window.__stbLastSnapshotJson, '');
+  assert.match(env2.elements.get('#stb-status-text').textContent, /账号或区服已变更/);
+  assert.match(env2.elements.get('#stb-role-pill').textContent, /8888/);
 });
 
 test('Esc 键可收起面板且 FAB 状态点随采集中、就绪与重新读名单正确同步与复位', async () => {
@@ -902,7 +902,7 @@ test('Esc 键可收起面板且 FAB 状态点随采集中、就绪与重新读�
     XMLHttpRequest: class {},
     async fetch(url) {
       if (url.includes('avatar_calc')) {
-        const fab = elements.get('#od-zzz-fab');
+        const fab = elements.get('#stb-zzz-fab');
         sawRunningFab = fab.classList.contains('is-running') && !fab.classList.contains('is-ready');
       }
       let data = {};
@@ -935,9 +935,9 @@ test('Esc 键可收起面板且 FAB 状态点随采集中、就绪与重新读�
     setTimeout(callback, delay) { if (delay < 15000) callback(); }, clearTimeout() {},
   });
 
-  const fab = elements.get('#od-zzz-fab');
-  const panel = elements.get('#od-zzz-panel');
-  const fabLabel = elements.get('#od-fab-label');
+  const fab = elements.get('#stb-zzz-fab');
+  const panel = elements.get('#stb-zzz-panel');
+  const fabLabel = elements.get('#stb-fab-label');
 
   // 1) 点击 FAB 打开面板，按 Esc 收起
   fab.click();
@@ -946,17 +946,17 @@ test('Esc 键可收起面板且 FAB 状态点随采集中、就绪与重新读�
   assert.equal(panel.classList.contains('open'), false);
 
   // 2) 采集中 FAB 进入 is-running，完成后切到 is-ready（「快照已就绪」）
-  await elements.get('#od-collect-btn').click();
+  await elements.get('#stb-collect-btn').click();
   assert.equal(sawRunningFab, true);
   assert.equal(fab.classList.contains('is-running'), false);
   assert.equal(fab.classList.contains('is-ready'), true);
   assert.equal(fabLabel.textContent, '快照已就绪');
 
   // 3) 重新读取名单清空旧快照后，FAB 复位为待开始态
-  await elements.get('#od-roster-btn').click();
+  await elements.get('#stb-roster-btn').click();
   assert.equal(fab.classList.contains('is-running'), false);
   assert.equal(fab.classList.contains('is-ready'), false);
-  assert.equal(fabLabel.textContent, '采集至 OneDragon');
+  assert.equal(fabLabel.textContent, '自动配队采集');
 });
 
 test('采集范围可切换：跳过已达标仅采未达标并补探缺失家族，切换后旧快照失效，选择写入本地存储', async () => {
@@ -981,25 +981,25 @@ test('采集范围可切换：跳过已达标仅采未达标并补探缺失家�
 
   const storage = new Map();
   const env = runCatalogScenario({ list, weapons, detailById, storage });
-  await env.elements.get('#od-collect-btn').click();
+  await env.elements.get('#stb-collect-btn').click();
   const allIds = env.calcCalls.map(p => p.avatar_id);
   assert.equal(allIds.length, 20);
   assert.ok(allIds.includes(1141) && allIds.includes(1091));
-  assert.ok(env.window.__odLastSnapshotJson);
+  assert.ok(env.window.__stbLastSnapshotJson);
 
   // 切换到「跳过已达标」：未达标 2 位（等级 50 的两位探针）保留，满练的 1141/1091 跳过
-  env.elements.get('#od-scope-group').click({ target: { closest: () => ({ dataset: { scope: 'unmaxed' } }) } });
-  assert.equal(storage.get('od:zzz:collect-scope:v1'), 'unmaxed');
-  assert.equal(env.window.__odLastSnapshotJson, '');
-  assert.equal(env.elements.get('#od-copy-btn').disabled, true);
-  const detail = env.elements.get('#od-stage2-detail').textContent;
+  env.elements.get('#stb-scope-group').click({ target: { closest: () => ({ dataset: { scope: 'unmaxed' } }) } });
+  assert.equal(storage.get('stb:zzz:collect-scope:v1'), 'unmaxed');
+  assert.equal(env.window.__stbLastSnapshotJson, '');
+  assert.equal(env.elements.get('#stb-copy-btn').disabled, true);
+  const detail = env.elements.get('#stb-stage2-detail').textContent;
   assert.match(detail, /未达标 2 位/);
   assert.match(detail, /跳过已达标 2 位/);
 
   // 之前已全量采过 20 位，切换后再次采集全命中缓存，不重复请求
-  await env.elements.get('#od-collect-btn').click();
+  await env.elements.get('#stb-collect-btn').click();
   assert.equal(env.calcCalls.length, 20);
-  const snap = JSON.parse(env.window.__odLastSnapshotJson);
+  const snap = JSON.parse(env.window.__stbLastSnapshotJson);
   assert.ok(!Object.keys(snap.avatar_materials).includes('1141'));
   assert.ok(!Object.keys(snap.avatar_materials).includes('1091'));
   assert.equal(snap.selected_avatar_ids.length, 20);
@@ -1026,19 +1026,19 @@ test('跳过已达标模式：仅采集未达标代理人并按需补探，已�
   detailById[1091] = { avatar: { level: 60, skills: [{ skill_type: 5, level: 7 }] } };
 
   const env = runCatalogScenario({
-    list, weapons, detailById, storage: new Map([['od:zzz:collect-scope:v1', 'unmaxed']]),
+    list, weapons, detailById, storage: new Map([['stb:zzz:collect-scope:v1', 'unmaxed']]),
   });
-  await env.elements.get('#od-collect-btn').click();
+  await env.elements.get('#stb-collect-btn').click();
   const ids = env.calcCalls.map(p => p.avatar_id);
   assert.ok(ids.includes(CATALOG_PROBES[0]) && ids.includes(CATALOG_PROBES[1]));
   assert.ok(!ids.includes(1141));
   assert.ok(!ids.includes(1091));
   assert.ok(ids.length >= 18, `应补齐全部材料家族，实际 ${ids.length}`);
   assert.equal(new Set(ids).size, ids.length);
-  const snap = JSON.parse(env.window.__odLastSnapshotJson);
+  const snap = JSON.parse(env.window.__stbLastSnapshotJson);
   assert.ok(!Object.keys(snap.avatar_materials).includes('1141'));
   assert.ok(snap.selected_avatar_ids.includes(1141));
-  assert.match(env.elements.get('#od-status-text').textContent, /全游库存/);
+  assert.match(env.elements.get('#stb-status-text').textContent, /全游库存/);
 });
 
 test('导出已装备驱动盘：仅已解锁非预告、空盘与未采集分开、异常数据省略、非白名单字段丢弃', async () => {
@@ -1105,4 +1105,20 @@ test('顶栏展示的采集脚本版本与 @version 元数据及 GM_info 一致'
   assert.ok(setup().panel.innerHTML.includes(`title="采集脚本版本">v${version}</span>`));
   const managed = setup(0, { scriptInfo: { script: { version: '9.8.7' } } });
   assert.ok(managed.panel.innerHTML.includes('title="采集脚本版本">v9.8.7</span>'));
+});
+
+test('与原版采集器隔离：DOM 命名空间与存储键互不冲突，悬浮按钮位置与图标可区分', () => {
+  // 不占用原版的 od- 命名空间，允许两个脚本同时启用
+  assert.ok(!/(?<![A-Za-z0-9])od-/.test(script.replace(/zzzod-plugin/g, '')));
+  assert.ok(script.includes("document.getElementById('stb-zzz-fab')"));
+  assert.ok(!script.includes('__odLastSnapshotJson'));
+  assert.ok(script.includes("'stb:zzz:collect-scope:v1'"));
+  assert.ok(script.includes('`stb:zzz:extra-avatars:v1:${'));
+  // 悬浮按钮：青色队形图标，位于原版金色按钮上方
+  assert.ok(script.includes('${ICONS.team}<span id="stb-fab-label">自动配队采集</span>'));
+  assert.ok(script.includes('bottom: 74px;'));
+  assert.ok(script.includes('color: #7fe3ff;'));
+  const ui = setup();
+  const label = ui.get('#stb-fab-label');
+  assert.equal(label.textContent, '自动配队采集');
 });
