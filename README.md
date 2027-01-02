@@ -10,15 +10,20 @@
 
 ## 采集脚本来源
 
-本仓库的[浏览器采集脚本](userscript/zzz-onedragon-team-exporter.user.js)改编自 [lonelyman0108](https://github.com/lonelyman0108) 在[养成材料规划项目](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner)中发布的[「绝区零 OneDragon 养成材料快照采集器」v0.4.0](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/userscript/zzz-onedragon-cultivate-exporter.user.js)。
+本仓库的[浏览器采集脚本](userscript/zzz-onedragon-team-exporter.user.js)改编自 [lonelyman0108](https://github.com/lonelyman0108) 在[养成材料规划项目](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner)中发布的[「绝区零 OneDragon 养成材料快照采集器」v0.6.0](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.6.0/userscript/zzz-onedragon-cultivate-exporter.user.js)。
 
-本版增加了已装备驱动盘及主副词条的导出，并在采集前后核对账号和区服。脚本内保留了原作者的版权声明及 [MIT 许可全文](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/LICENSE)。此处的来源和许可说明仅针对浏览器采集脚本。
+本版保留原版的静态游戏库最小覆盖探针、官网推荐方案与补采未收录角色，并增加：
+
+- 采集范围切换：`全部已拥有` / `跳过已达标`（Lv60 + 核心技 F + 持有专武则专武 Lv60），选择写入本地存储；
+- 已装备驱动盘及主副词条导出，并在采集前后核对账号和区服。
+
+脚本内保留了原作者的版权声明及 [MIT 许可全文](https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.6.0/LICENSE)。此处的来源和许可说明仅针对浏览器采集脚本。
 
 ## 安装和使用
 
 1. 下载 [自动配队安装包](dist/smart_team_builder.zip)，在一条龙「插件 → 插件管理」中导入 ZIP。若已有同名开发版，请确认实际加载的版本。
-2. 下载 [养成指南采集脚本](userscript/zzz-onedragon-team-exporter.user.js)，在浏览器的用户脚本管理器中安装。先停用旧版采集脚本，避免重复运行。
-3. 打开[绝区零官方养成指南](https://act.mihoyo.com/zzz/gt/character-builder-h/index.html)，登录并确认账号。点「自动配队采集 → 采集快照数据 → 复制快照 JSON」。
+2. 下载 [养成指南采集脚本](userscript/zzz-onedragon-team-exporter.user.js)，在浏览器的用户脚本管理器中安装。先停用其他采集脚本（原版「养成材料快照采集器」或旧版自动配队采集器），避免重复运行。
+3. 打开[绝区零官方养成指南](https://act.mihoyo.com/zzz/gt/character-builder-h/index.html)，登录并确认账号。点「自动配队采集 → 采集快照数据 → 复制快照 JSON」。左侧「采集范围」可按需切换「全部已拥有」或「跳过已达标」。
 4. 在一条龙「自动配队」点「从剪贴板导入」，查看「驱动盘明细」，调整条件后点「生成配队」。也可导入文件或跟随养成材料规划的快照。
 
 脚本仅在养成指南页面运行，不采集邦布。驱动盘仅覆盖代理人已装备的部分。旧版快照可以继续用于配队，重新采集后可查看驱动盘。

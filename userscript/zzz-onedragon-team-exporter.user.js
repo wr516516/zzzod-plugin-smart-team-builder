@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         绝区零 OneDragon 自动配队采集器（养成与驱动盘）
 // @namespace    local.onedragon.smart-team-builder
-// @version      1.2.2
-// @description  从官方养成指南导出代理人、音擎、材料和已装备驱动盘。请停用原版采集器。
+// @version      1.3.0
+// @description  在绝区零官方养成指南页采集个人代理人练度、官网推荐方案、音擎仓库、实时背包库存与已装备驱动盘；支持「全部已拥有 / 跳过已达标」两种采集范围，以最小覆盖探针快速扫全游库存并自动补采新版本未收录角色，生成 cultivate_snapshot_v1 JSON 供 OneDragon「自动配队」（也可供「养成材料规划」）导入（纯本地复制，无端口监听，不导出 Cookie）。
 // @noframes
 // @author       lonelyman0108
 // @license      MIT
@@ -15,10 +15,10 @@
 // ==/UserScript==
 
 /*
-原作者为 lonelyman0108，原脚本为「绝区零 OneDragon 养成材料快照采集器」v0.4.0。
+原作者为 lonelyman0108，原脚本为「绝区零 OneDragon 养成材料快照采集器」v0.6.0。
 原项目 https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner
-原脚本 https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.4.0/userscript/zzz-onedragon-cultivate-exporter.user.js
-本仓库在原版基础上增加了已装备驱动盘及主副词条的导出，并在采集前后核对账号和区服。
+原脚本 https://github.com/lonelyman0108/zzzod-plugin-cultivate-planner/blob/v0.6.0/userscript/zzz-onedragon-cultivate-exporter.user.js
+本仓库在原版基础上增加了采集范围切换（全部已拥有/跳过已达标）与已装备驱动盘及主副词条的导出，并在采集前后核对账号和区服。
 
 MIT License
 
@@ -48,51 +48,14 @@ SOFTWARE.
   'use strict';
 
   const SCHEMA_VERSION = 'cultivate_snapshot_v1';
+  const SCRIPT_VERSION = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '1.3.0';
+  // @catalog-start (由 scripts/sync_game_catalog.py 自动同步，请勿手工改写)
+  const CATALOG_PROBE_IDS = [1011, 1041, 1051, 1071, 1331, 1491, 1561, 1601, 1101, 1371, 1511, 1611, 1021, 1081, 1261, 1361, 1401, 1581];
+  const CATALOG_KNOWN_IDS = new Set([1011, 1021, 1031, 1041, 1051, 1061, 1071, 1081, 1091, 1101, 1111, 1121, 1131, 1141, 1151, 1161, 1171, 1181, 1191, 1201, 1211, 1221, 1241, 1251, 1261, 1271, 1281, 1291, 1301, 1311, 1321, 1331, 1341, 1351, 1361, 1371, 1381, 1391, 1401, 1411, 1421, 1431, 1441, 1451, 1461, 1471, 1481, 1491, 1501, 1511, 1521, 1531, 1541, 1551, 1561, 1571, 1581, 1591, 1601, 1611, 1621, 1631, 1641, 1651, 1661, 1671]);
+  const CATALOG_FAMILIES = {"1011":[203,2,"高维数据：凶刑讣告","腥风之握"],"1021":[200,1,"高维数据：殷红震慑","腥风之握"],"1031":[205,4,"高维数据：凶刑讣告","腥风之握"],"1041":[201,1,"高维数据：毁荡突进","终幕舞鞋"],"1051":[202,6,"高维数据：蚀梦残铁","秽红晶刺"],"1061":[200,1,"高维数据：殷红震慑","终幕舞鞋"],"1071":[200,5,"高维数据：潜袭魅影","猩红引擎"],"1081":[200,1,"高维数据：追袭骸影","腥风之握"],"1091":[202,3,"高维数据：游鳞雷动","狂信之塑"],"1101":[201,2,"高维数据：钢铁恶意","活态驱动"],"1111":[203,1,"高维数据：毁荡突进","活态驱动"],"1121":[201,5,"高维数据：钢铁恶意","活态驱动"],"1131":[202,4,"高维数据：凶刑讣告","终幕舞鞋"],"1141":[202,2,"高维数据：追袭骸影","终幕舞鞋"],"1151":[201,4,"高维数据：钢铁恶意","腥风之握"],"1161":[201,2,"高维数据：殷红震慑","猩红引擎"],"1171":[201,3,"高维数据：潜袭魅影","猩红引擎"],"1181":[203,3,"高维数据：毁荡突进","活态驱动"],"1191":[202,1,"高维数据：凶刑讣告","腥风之握"],"1201":[203,1,"高维数据：游鳞雷动","狂信之塑"],"1211":[203,4,"高维数据：毁荡突进","终幕舞鞋"],"1221":[203,3,"高维数据：毁荡突进","活态驱动"],"1241":[205,1,"高维数据：追袭骸影","活态驱动"],"1251":[203,2,"高维数据：追袭骸影","活态驱动"],"1261":[200,3,"高维数据：拳坠如陨","腥风之握"],"1271":[203,5,"高维数据：拳坠如陨","活态驱动"],"1281":[200,3,"高维数据：殷红震慑","终幕舞鞋"],"1291":[202,1,"高维数据：凶刑讣告","终幕舞鞋"],"1301":[201,1,"高维数据：鞘翅秽种","猩红引擎"],"1311":[205,4,"高维数据：游鳞雷动","终幕舞鞋"],"1321":[201,1,"高维数据：钢铁恶意","猩红引擎"],"1331":[205,3,"高维数据：游鳞雷动","狂信之塑"],"1341":[202,5,"高维数据：淬刺蚀芯","浊纹晶质"],"1351":[200,2,"高维数据：潜袭魅影","猩红引擎"],"1361":[203,2,"高维数据：索命切割","腥风之握"],"1371":[205,6,"高维数据：鞘翅秽种","塑炼遗蜕"],"1381":[203,1,"高维数据：索命切割","活态驱动"],"1391":[201,2,"高维数据：鞘翅秽种","塑炼遗蜕"],"1401":[200,3,"高维数据：诡运毒锋","狂信之塑"],"1411":[200,4,"高维数据：诡运毒锋","狂信之塑"],"1421":[200,5,"高维数据：鞘翅秽种","塑炼遗蜕"],"1431":[200,1,"高维数据：淬刺蚀芯","浊纹晶质"],"1441":[201,6,"高维数据：蚀梦残铁","秽红晶刺"],"1451":[205,4,"高维数据：蚀梦残铁","秽红晶刺"],"1461":[203,1,"高维数据：索命切割","塑炼遗蜕"],"1471":[201,6,"高维数据：鞘翅秽种","秽红晶刺"],"1481":[200,2,"高维数据：潜袭魅影","塑炼遗蜕"],"1491":[200,4,"高维数据：喋血秽羽","浊纹晶质"],"1501":[205,3,"高维数据：拳坠如陨","浊纹晶质"],"1511":[205,2,"高维数据：淬刺蚀芯","吮髓之棘"],"1521":[203,1,"高维数据：喋血秽羽","塑炼遗蜕"],"1531":[200,6,"高维数据：喋血秽羽","浊纹晶质"],"1541":[202,3,"高维数据：诡运毒锋","吮髓之棘"],"1551":[205,1,"高维数据：深蚀回路","刻命残蜕"],"1561":[204,3,"高维数据：深蚀回路","刻命残蜕"],"1571":[201,2,"高维数据：深蚀回路","刻命残蜕"],"1581":[300,3,"高维数据：深蚀回路","刻命残蜕"],"1591":[202,1,"高维数据：蚀梦残铁","秽红晶刺"],"1601":[201,7,"高维数据：劣梦残纱","劫日凶刃"],"1611":[203,7,"高维数据：拟造核心","赝造离核"],"1621":[204,2,"高维数据：拟造核心","赝造离核"],"1631":[204,1,"高维数据：拟造核心","刻命残蜕"],"1641":[201,3,"高维数据：喋血秽羽","赝造离核"],"1651":[203,3,"高维数据：诡运毒锋","吮髓之棘"],"1661":[205,5,"高维数据：劣梦残纱","劫日凶刃"],"1671":[204,4,"高维数据：淬刺蚀芯","浊纹晶质"]};
+  // @catalog-end
   const PAGE_WIN = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const IS_GLOBAL = location.hostname.includes('hoyolab.com');
-
-  const textOf = v => ['number','string'].includes(typeof v) ? String(v).trim().slice(0, 80) : '';
-  const intOf = v => /^\d+$/.test(String(v)) && Number.isSafeInteger(+v) ? +v : 0;
-  function props(items) {
-    if (!Array.isArray(items)) return [];
-    return items.slice(0, 8).map(p => ({
-      property_name: textOf(p.property_name || p.name), base: textOf(p.base ?? p.value),
-      level: intOf(p.add ?? p.level)
-    })).filter(p => p.property_name);
-  }
-  function discs(items) {
-    const seen = new Set();
-    if (!Array.isArray(items) || items.length > 6) throw Error('盘位数据缺失');
-    return items.map(d => {
-      const slot = intOf(d.equipment_type);
-      if (!slot || slot > 6 || seen.has(slot) || !textOf(d.name) || !/^\d+$/.test(String(d.level))
-          || +d.level > 15) throw Error('盘位异常');
-      seen.add(slot);
-      return {id:intOf(d.id), name:textOf(d.name), equipment_type:slot, rarity:textOf(d.rarity),
-        level:intOf(d.level), equip_suit:{name:textOf(d.equip_suit?.name)},
-        main_properties:props(d.main_properties), properties:props(d.properties)};
-    }).sort((a,b) => a.equipment_type - b.equipment_type);
-  }
-  // 只读取已解锁代理人的实装盘，跳过攻略推荐和预发布内容。
-  function attachDiscs(snapshot, details) {
-    const owned = snapshot.avatars.filter(a => a.unlocked && !a.is_teaser);
-    let checked = 0, pieces = 0;
-    for (const avatar of owned) {
-      const equip = details.get(avatar.avatar_id)?.equip;
-      if (!Array.isArray(equip)) continue;
-      try {
-        const items = equip.filter(d => d && Object.keys(d).length &&
-          !(d.equipment_type && !d.id && !d.name && d.level == null));
-        avatar.drive_discs = discs(items);
-        checked++;
-        pieces += avatar.drive_discs.length;
-      } catch {
-        // 未采集与确定空盘分开记录。
-      }
-    }
-    return '已装备驱动盘 ' + pieces + ' 件 · 已查 ' + checked + '/' + owned.length + ' 人。';
-  }
-
   const API_HOST_LIST = IS_GLOBAL ? 'sg-act-public-api.hoyolab.com' : 'act-api-takumi.mihoyo.com';
   const API_HOST_CALC = IS_GLOBAL ? 'sg-act-public-api.hoyolab.com' : 'act-api-takumi.mihoyo.com';
   const ROLE_API_URL = IS_GLOBAL
@@ -160,17 +123,19 @@ SOFTWARE.
     itemList: null,
   };
 
+  function rememberList(rawUrl, data) {
+    const params = new URL(rawUrl, location.href).searchParams;
+    const entry = { uid: params.get('uid'), region: params.get('region'), data };
+    if (rawUrl.includes('avatar_basic_list')) captured.basicList = entry;
+    if (rawUrl.includes('item_list')) captured.itemList = entry;
+  }
+
   function captureFromUrlAndHeaders(rawUrl, headerObj) {
     try {
       const u = new URL(rawUrl, location.href);
       if (!u.pathname.includes('/event/nap_cultivate_tool/')) return;
       const uid = u.searchParams.get('uid');
       const region = u.searchParams.get('region');
-      if ((uid && captured.uid && uid !== captured.uid) ||
-          (region && captured.region && region !== captured.region)) {
-        captured.changedAccount = true;
-        captured.itemList = captured.basicList = null;
-      }
       if (uid) captured.uid = uid;
       if (region) captured.region = region;
 
@@ -216,8 +181,7 @@ SOFTWARE.
           try {
             res.clone().json().then((body) => {
               if (body && body.retcode === 0 && body.data) {
-                if (url.includes('avatar_basic_list')) captured.basicList = body.data;
-                if (url.includes('item_list')) captured.itemList = body.data;
+                rememberList(url, body.data);
               }
             }).catch(() => {});
           } catch (_) {}
@@ -248,8 +212,7 @@ SOFTWARE.
         try {
           const body = JSON.parse(this.responseText);
           if (body && body.retcode === 0 && body.data) {
-            if (this.__odUrl.includes('avatar_basic_list')) captured.basicList = body.data;
-            if (this.__odUrl.includes('item_list')) captured.itemList = body.data;
+            rememberList(this.__odUrl, body.data);
           }
         } catch (_) {}
       });
@@ -306,6 +269,51 @@ SOFTWARE.
 
   function avatarCapFromPromotes(promotes) {
     return Math.min(60, Math.max(1, Number(promotes || 1)) * 10);
+  }
+
+  // ─── 已装备驱动盘导出（仅保留展示与评分需要的字段） ───
+  const discTextOf = (v) => (['number', 'string'].includes(typeof v) ? String(v).trim().slice(0, 80) : '');
+  const discIntOf = (v) => (/^\d+$/.test(String(v)) && Number.isSafeInteger(+v) ? +v : 0);
+
+  function discProps(items) {
+    if (!Array.isArray(items)) return [];
+    return items.slice(0, 8).map((p) => ({
+      property_name: discTextOf(p?.property_name || p?.name),
+      base: discTextOf(p?.base ?? p?.value),
+      level: discIntOf(p?.add ?? p?.level),
+    })).filter((p) => p.property_name);
+  }
+
+  // 与旧版 attachDiscs 语义一致：undefined 表示未采集或数据异常（JSON 中省略），[] 表示确认空盘。
+  function readDriveDiscs(equip) {
+    if (!Array.isArray(equip)) return undefined;
+    try {
+      const items = equip.filter((d) => d && typeof d === 'object' && !Array.isArray(d)
+        && Object.keys(d).length && !(d.equipment_type && !d.id && !d.name && d.level == null));
+      if (items.length > 6) return undefined;
+      const seen = new Set();
+      const discs = [];
+      for (const d of items) {
+        const slot = discIntOf(d.equipment_type);
+        const levelText = String(d.level);
+        if (!slot || slot > 6 || seen.has(slot) || !discTextOf(d.name)
+            || !/^\d+$/.test(levelText) || +levelText > 15) return undefined;
+        seen.add(slot);
+        discs.push({
+          id: discIntOf(d.id),
+          name: discTextOf(d.name),
+          equipment_type: slot,
+          rarity: discTextOf(d.rarity),
+          level: discIntOf(d.level),
+          equip_suit: { name: discTextOf(d.equip_suit?.name) },
+          main_properties: discProps(d.main_properties),
+          properties: discProps(d.properties),
+        });
+      }
+      return discs.sort((a, b) => a.equipment_type - b.equipment_type);
+    } catch {
+      return undefined;
+    }
   }
 
   function resolveEquippedWeaponDetail(eq, weaponMap) {
@@ -445,13 +453,15 @@ SOFTWARE.
       if (!resp.ok) throw new Error(`HTTP ${resp.status} (${url})`);
       const json = await resp.json();
       if (json.retcode !== 0) {
-        if (json.retcode === 10035 || json.retcode === 10041) {
+        if (json.retcode === 10035 || json.retcode === 10041 || json.retcode === 1034) {
           throw new Error(`触发风控校验（retcode=${json.retcode}）：请在当前官方页面打开任意代理人详情完成加载后重试。`);
         }
-        if (json.retcode === -100) {
-          throw new Error('登录状态已失效（-100）：请在当前官方页面重新登录。');
+        if (json.retcode === -100 || json.retcode === 10001 || json.retcode === -10001) {
+          throw new Error(`登录状态已失效（retcode=${json.retcode}）：请在当前官方页面重新登录。`);
         }
-        throw new Error(`接口返回异常（retcode=${json.retcode}）：${json.message || '未知错误'}`);
+        const error = new Error(`接口返回异常（retcode=${json.retcode}）：${json.message || '未知错误'}`);
+        error.retcode = json.retcode;
+        throw error;
       }
       return json.data;
     } finally {
@@ -498,6 +508,82 @@ SOFTWARE.
       throw new Error('尚未识别到游戏 UID 与区服：请确认当前网页已登录绝区零账号，并打开任意代理人详情后重试。');
     }
     return roleInfo;
+  }
+
+  const VALID_SKILL_TYPES = new Set([0, 1, 2, 3, 5, 6]);
+
+  function parseStrictInt(raw) {
+    if (typeof raw === 'number') return Number.isInteger(raw) ? raw : NaN;
+    if (typeof raw === 'string' && /^\s*-?\d+\s*$/.test(raw)) return Number.parseInt(raw, 10);
+    return NaN;
+  }
+
+  function extractRecommendedPlan(detail) {
+    if (!detail || typeof detail !== 'object') {
+      return { recommended_skills: {}, recommended_plan_name: '' };
+    }
+    const plan = detail.plan && typeof detail.plan === 'object' ? detail.plan : null;
+    const planSkills = plan && plan.item && Array.isArray(plan.item.skill) ? plan.item.skill : [];
+    const fromPlan = {};
+    for (const sk of planSkills) {
+      if (!sk || typeof sk !== 'object') continue;
+      const st = parseStrictInt(sk.skill_type);
+      const lv = parseStrictInt(sk.level);
+      if (!VALID_SKILL_TYPES.has(st) || !Number.isInteger(lv) || lv <= 0) continue;
+      const cap = st === 5 ? 7 : 12;
+      const clamped = Math.max(1, Math.min(cap, lv));
+      fromPlan[st] = Math.max(fromPlan[st] || 0, clamped);
+    }
+    if (Object.keys(fromPlan).length > 0) {
+      if (fromPlan[5] === undefined) fromPlan[5] = 7;
+      return {
+        recommended_skills: fromPlan,
+        recommended_plan_name: String((plan && plan.name) || '').trim() || '官网养成方案',
+      };
+    }
+
+    const upgrade = detail.avatar && detail.avatar.skill_upgrade;
+    if (upgrade && typeof upgrade === 'object') {
+      const fromUpgrade = {};
+      const applyTier = (list, level) => {
+        if (!Array.isArray(list)) return;
+        for (const rawSt of list) {
+          const st = parseStrictInt(rawSt);
+          if (!VALID_SKILL_TYPES.has(st) || st === 5) continue;
+          fromUpgrade[st] = Math.max(fromUpgrade[st] || 0, level);
+        }
+      };
+      applyTier(upgrade.third, 7);
+      applyTier(upgrade.second, 9);
+      applyTier(upgrade.first, 12);
+      if (Object.keys(fromUpgrade).length > 0) {
+        fromUpgrade[5] = 7;
+        return {
+          recommended_skills: fromUpgrade,
+          recommended_plan_name: '官方推荐加点',
+        };
+      }
+    }
+    return { recommended_skills: {}, recommended_plan_name: '' };
+  }
+
+  function avatarSummary(entry, detail) {
+    const base = entry.avatar;
+    const avatar = detail?.avatar || base;
+    return {
+      avatar_id: Number(base.id),
+      name: String(avatar.name_mi18n || base.name_mi18n || `#${base.id}`),
+      full_name: String(avatar.full_name_mi18n || base.full_name_mi18n || ''),
+      rarity: String(avatar.rarity || base.rarity || ''),
+      element_type: Number(avatar.element_type || base.element_type || 0),
+      profession: Number(avatar.avatar_profession || base.avatar_profession || 0),
+      unlocked: Boolean(entry.unlocked),
+      is_teaser: Boolean(entry.is_teaser || base.is_teaser),
+      level: Number(avatar.level || 0),
+      promotes: Number(avatar.promotes || 1),
+      rank: Number(avatar.rank || 0),
+      signature_weapon_id: Number(avatar.signature_weapon_id || base.signature_weapon_id || 0),
+    };
   }
 
   function classifyCoreMaterials(skillConsume) {
@@ -570,20 +656,42 @@ SOFTWARE.
 
   // ─── 浮窗状态与 UI（方案 C：宽版左右双栏浮窗）────────────────
 
+  function createMaterialCache() {
+    return {
+      query: '',
+      inventory: {},
+      itemNames: {},
+      inventoryByName: {},
+      avatarMaterials: {},
+      completeIds: new Set(),
+      extraDetailFetchedIds: new Set(),
+      probedWeaponProfessions: new Set(),
+    };
+  }
+
+  const MAX_CONSECUTIVE_FAILURES = 3;
+  const COLLECT_SCOPE_KEY = 'od:zzz:collect-scope:v1';
+
   const state = {
-    role: null,
+    extraKey: '',
     avatars: [],
     weapons: [],
     weaponMap: new Map(),
     hasReadOnce: false,
+    rosterQuery: '',
+    extraIds: new Set(),
+    materialCache: createMaterialCache(),
+    probeCount: 0,
+    collectScope: 'all_owned', // all_owned（全部已拥有）| unmaxed（跳过已达标）
     filterMode: 'unlocked', // unlocked | S | A | unmaxed | locked
     sortAsc: false,         // false=等级降序, true=等级升序
+    lockedSortAsc: false,
     running: false,
     abortRequested: false,
-    stage1State: 'pending', // pending | active | done | error
+    stage1State: 'pending', // pending | active | done | stopped | error
     stage1Detail: '等待开始采集',
     stage2State: 'pending', // pending | active | done | stopped | error
-    stage2Detail: '读取完成后自动衔接执行',
+    stage2Detail: '读取完成后自动执行，亦可先加选未拥有',
     progressPct: 0,
     progressText: '',
     probingAvatarId: 0,
@@ -607,6 +715,10 @@ SOFTWARE.
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
+      @keyframes od-pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.86); }
+      }
       .od-spin { animation: od-spin 0.9s linear infinite; }
 
       #od-zzz-fab {
@@ -617,45 +729,66 @@ SOFTWARE.
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: linear-gradient(135deg, #212838 0%, #151a26 100%);
-        color: #f4cc58;
-        border: 1px solid rgba(244, 204, 88, 0.48);
+        background: rgba(20, 22, 28, 0.94);
+        backdrop-filter: blur(12px);
+        color: #f3cc58;
+        border: 1px solid rgba(243, 204, 88, 0.46);
         border-radius: 999px;
-        padding: 10px 16px;
+        padding: 9px 16px;
         font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.01em;
         cursor: pointer;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-        transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       }
       #od-zzz-fab:hover {
-        background: linear-gradient(135deg, #293247 0%, #1b2232 100%);
-        border-color: rgba(244, 204, 88, 0.78);
+        background: rgba(28, 31, 40, 0.98);
+        border-color: rgba(243, 204, 88, 0.82);
         transform: translateY(-1px);
-        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.56);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      }
+      .od-fab-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: none;
+        flex-shrink: 0;
+      }
+      #od-zzz-fab.is-running .od-fab-dot {
+        display: inline-block;
+        background: #f3cc58;
+        box-shadow: 0 0 8px rgba(243, 204, 88, 0.85);
+        animation: od-pulse 1.2s ease-in-out infinite;
+      }
+      #od-zzz-fab.is-ready .od-fab-dot {
+        display: inline-block;
+        background: #52d69a;
+        box-shadow: 0 0 8px rgba(82, 214, 154, 0.75);
       }
       #od-zzz-fab:focus-visible,
       #od-zzz-panel button:focus-visible,
       #od-zzz-panel input:focus-visible {
-        outline: 2px solid #f4cc58;
+        outline: 2px solid #f3cc58;
         outline-offset: 2px;
       }
 
-      /* ─── 宽版左右双栏主面板 ─── */
+      /* ─── 宽版左右双栏主面板（绝区零炭黑玻璃质感） ─── */
       #od-zzz-panel {
         position: fixed;
         right: 16px;
         bottom: 72px;
-        width: min(860px, calc(100vw - 32px));
-        height: min(600px, calc(100vh - 96px));
+        width: min(904px, calc(100vw - 32px));
+        height: min(616px, calc(100vh - 96px));
         z-index: 99999;
-        background: #10141e;
-        color: #eef3fc;
-        border: 1px solid #283247;
+        color-scheme: dark;
+        background: rgba(18, 20, 26, 0.96);
+        backdrop-filter: blur(18px);
+        color: #f1f4fa;
+        border: 1px solid rgba(255, 255, 255, 0.11);
         border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        box-shadow: 0 28px 68px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         display: none;
         flex-direction: column;
         overflow: hidden;
@@ -671,17 +804,17 @@ SOFTWARE.
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 11px 16px;
-        background: #141926;
-        border-bottom: 1px solid #222c40;
+        padding: 10px 16px;
+        background: rgba(24, 27, 35, 0.94);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       .od-brand-icon {
         width: 28px;
         height: 28px;
         border-radius: 8px;
-        background: rgba(229, 185, 61, 0.14);
-        border: 1px solid rgba(229, 185, 61, 0.36);
-        color: #f4cc58;
+        background: rgba(242, 201, 76, 0.14);
+        border: 1px solid rgba(242, 201, 76, 0.38);
+        color: #f3cc58;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -690,7 +823,7 @@ SOFTWARE.
       .od-title-wrap {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         min-width: 0;
         flex: 1;
         flex-wrap: wrap;
@@ -698,16 +831,27 @@ SOFTWARE.
       .od-title {
         font-size: 14.5px;
         font-weight: 700;
-        color: #f6f8fd;
+        color: #f7f9fd;
         letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .od-ver-pill {
+        font-size: 10px;
+        font-weight: 700;
+        color: #d8be70;
+        background: rgba(242, 201, 76, 0.11);
+        border: 1px solid rgba(242, 201, 76, 0.28);
+        padding: 1px 6px;
+        border-radius: 5px;
+        letter-spacing: 0.02em;
         white-space: nowrap;
       }
       .od-role-pill {
         font-size: 11px;
         font-weight: 500;
-        color: #a9b7d2;
-        background: #1a2234;
-        border: 1px solid #2b364d;
+        color: #a6b0c3;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.10);
         padding: 2px 9px;
         border-radius: 999px;
         white-space: nowrap;
@@ -716,9 +860,9 @@ SOFTWARE.
         text-overflow: ellipsis;
       }
       .od-role-pill.is-ready {
-        color: #dce7fc;
-        border-color: #3a4c6e;
-        background: #1e283e;
+        color: #e4eaf6;
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
       }
 
       /* ─── 左右双栏工作区 ─── */
@@ -729,42 +873,42 @@ SOFTWARE.
         overflow: hidden;
       }
 
-      /* ─── 左栏：276px 固定控制区 ─── */
+      /* ─── 左栏：286px 紧凑控制区 ─── */
       .od-sidebar {
-        width: 276px;
+        width: 286px;
         flex-shrink: 0;
-        background: #131825;
-        border-right: 1px solid #212b3f;
-        padding: 12px;
+        background: #14171e;
+        border-right: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 11px 12px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 9px;
         overflow-y: auto;
       }
       .od-sidebar::-webkit-scrollbar { width: 5px; }
       .od-sidebar::-webkit-scrollbar-track { background: transparent; }
-      .od-sidebar::-webkit-scrollbar-thumb { background: #29344b; border-radius: 999px; }
+      .od-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
 
       /* 2x2 紧凑数据摘要卡 */
       .od-summary-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px;
+        gap: 6px;
         flex-shrink: 0;
       }
       .od-stat-cell {
-        background: #0f1420;
-        border: 1px solid #232d42;
+        background: #0f1117;
+        border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 9px;
-        padding: 7px 9px;
+        padding: 6px 9px;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1px;
         min-width: 0;
       }
       .od-stat-label {
         font-size: 10.5px;
-        color: #8f9fba;
+        color: #8f98ab;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -772,7 +916,7 @@ SOFTWARE.
       .od-stat-value {
         font-size: 15px;
         font-weight: 700;
-        color: #f3f7ff;
+        color: #f4f7fc;
         line-height: 1.25;
         font-variant-numeric: tabular-nums;
         display: flex;
@@ -783,32 +927,32 @@ SOFTWARE.
       .od-stat-unit {
         font-size: 10.5px;
         font-weight: 500;
-        color: #8f9fba;
+        color: #8f98ab;
       }
       .od-stat-sub {
         font-size: 10px;
-        color: #7c8da8;
+        color: #778094;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .od-stat-s { color: #ffd666; }
-      .od-stat-a { color: #d3a6ff; }
-      .od-stat-sep { color: #566480; font-size: 12px; font-weight: 500; }
-      .od-stat-amber { color: #ffc56b; }
-      .od-stat-cyan { color: #72dbff; }
-      .od-stat-muted { color: #647491; }
+      .od-stat-s { color: #f6cf5b; }
+      .od-stat-a { color: #c89eff; }
+      .od-stat-sep { color: #596070; font-size: 12px; font-weight: 500; }
+      .od-stat-amber { color: #ffb95c; }
+      .od-stat-cyan { color: #67d3fa; }
+      .od-stat-muted { color: #626a7b; }
 
       /* 垂直两阶段进度追踪器 */
       .od-pipeline-card {
         flex-shrink: 0;
-        background: #0f1420;
-        border: 1px solid #232d42;
+        background: #0f1117;
+        border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 10px;
-        padding: 10px 11px;
+        padding: 8px 10px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       .od-pipeline-head {
         display: flex;
@@ -817,13 +961,13 @@ SOFTWARE.
         gap: 6px;
         font-size: 11px;
         font-weight: 700;
-        color: #b7c5de;
+        color: #bcc4d4;
         letter-spacing: 0.02em;
       }
       .od-pipeline-pct {
         font-size: 11px;
         font-weight: 700;
-        color: #f4cc58;
+        color: #f3cc58;
         font-variant-numeric: tabular-nums;
       }
       .od-stage-list {
@@ -836,7 +980,7 @@ SOFTWARE.
         align-items: flex-start;
         gap: 9px;
         position: relative;
-        padding-bottom: 9px;
+        padding-bottom: 6px;
       }
       .od-stage-item:last-child {
         padding-bottom: 0;
@@ -849,13 +993,13 @@ SOFTWARE.
         align-self: stretch;
       }
       .od-stage-dot {
-        width: 20px;
-        height: 20px;
+        width: 19px;
+        height: 19px;
         border-radius: 50%;
-        background: #1a2234;
-        border: 1px solid #33405c;
-        color: #8c9cb8;
-        font-size: 10.5px;
+        background: #1a1e28;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #8f98ab;
+        font-size: 10px;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
@@ -866,31 +1010,31 @@ SOFTWARE.
       .od-stage-line {
         width: 1.5px;
         flex: 1 1 auto;
-        min-height: 10px;
+        min-height: 9px;
         margin-top: 3px;
-        background: #253047;
+        background: rgba(255, 255, 255, 0.10);
       }
       .od-stage-item.is-done .od-stage-line {
-        background: rgba(56, 178, 122, 0.55);
+        background: rgba(82, 214, 154, 0.55);
       }
       .od-stage-item.is-active .od-stage-dot {
-        background: rgba(229, 185, 61, 0.16);
-        border-color: #e5b93d;
-        color: #f4cc58;
+        background: rgba(242, 201, 76, 0.16);
+        border-color: #f2c94c;
+        color: #f5d36d;
       }
       .od-stage-item.is-done .od-stage-dot {
-        background: rgba(52, 183, 122, 0.18);
-        border-color: rgba(52, 183, 122, 0.65);
-        color: #77e6b2;
+        background: rgba(82, 214, 154, 0.16);
+        border-color: rgba(82, 214, 154, 0.65);
+        color: #6fe3ad;
       }
       .od-stage-item.is-stopped .od-stage-dot {
-        background: rgba(235, 165, 65, 0.16);
-        border-color: rgba(235, 165, 65, 0.58);
+        background: rgba(245, 174, 74, 0.16);
+        border-color: rgba(245, 174, 74, 0.58);
         color: #ffc870;
       }
       .od-stage-item.is-error .od-stage-dot {
-        background: rgba(224, 82, 99, 0.18);
-        border-color: rgba(224, 82, 99, 0.65);
+        background: rgba(235, 92, 108, 0.18);
+        border-color: rgba(235, 92, 108, 0.65);
         color: #ff94a0;
       }
       .od-stage-body {
@@ -904,31 +1048,31 @@ SOFTWARE.
       .od-stage-name {
         font-size: 11.5px;
         font-weight: 700;
-        color: #dce5f7;
+        color: #e4eaf6;
         line-height: 1.3;
       }
       .od-stage-item.is-pending .od-stage-name {
-        color: #9baac4;
+        color: #9ba3b4;
         font-weight: 600;
       }
       .od-stage-detail {
         font-size: 10.5px;
-        color: #8b9bb6;
+        color: #8891a5;
         line-height: 1.35;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .od-stage-item.is-active .od-stage-detail {
-        color: #f4d67c;
+        color: #f5d87e;
       }
       .od-stage-item.is-done .od-stage-detail {
-        color: #82e3b4;
+        color: #7ee3b4;
       }
 
       .od-progress-wrap {
-        height: 5px;
-        background: #1b2335;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.08);
         border-radius: 999px;
         overflow: hidden;
         display: none;
@@ -939,26 +1083,80 @@ SOFTWARE.
       .od-progress-bar {
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, #e5b93d 0%, #6ee0a6 100%);
+        background: linear-gradient(90deg, #f2c94c 0%, #52d69a 100%);
         border-radius: 999px;
         transition: width 0.2s ease;
       }
 
-      /* ─── 顺序接力主操作按钮区（按钮 1 与按钮 2 同等重要等级） ─── */
+      /* ─── 采集范围切换 ─── */
+      .od-scope-card {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #141926;
+      }
+      .od-scope-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .od-scope-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: #c5cee0;
+      }
+      .od-scope-group {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: 8px;
+        background: #0d1119;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        gap: 2px;
+      }
+      .od-scope-btn {
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #909bb0;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 3px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .od-scope-btn:hover:not(:disabled) { color: #e6ecf8; }
+      .od-scope-btn.active {
+        background: rgba(242, 201, 76, 0.16);
+        color: #f4d577;
+      }
+      .od-scope-btn:disabled { opacity: 0.55; cursor: default; }
+      .od-scope-hint {
+        font-size: 10px;
+        color: #7f899e;
+        line-height: 1.35;
+      }
+
+      /* ─── 无打断 1→2 接力主操作区 + 底部双列次级操作行 ─── */
       .od-action-stack {
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 7px;
       }
       .od-relay-btn {
         width: 100%;
-        min-height: 44px;
-        padding: 8px 12px;
+        min-height: 42px;
+        padding: 7px 11px;
         border-radius: 10px;
-        border: 1px solid #354361;
-        background-color: #1c2437;
-        color: #e6eefc;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background-color: #1c202a;
+        color: #edf1f8;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
@@ -969,23 +1167,23 @@ SOFTWARE.
         transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
       }
       .od-relay-btn:hover:not(:disabled) {
-        background-color: #253049;
-        border-color: #4d6087;
+        background-color: #242936;
+        border-color: rgba(255, 255, 255, 0.22);
       }
       .od-relay-btn:disabled {
         opacity: 0.44;
         cursor: not-allowed;
-        background-color: #161c2b;
-        border-color: #273147;
-        color: #8e9db8;
+        background-color: #161922;
+        border-color: rgba(255, 255, 255, 0.07);
+        color: #8c94a6;
       }
       .od-relay-num {
         width: 22px;
         height: 22px;
         border-radius: 6px;
-        background-color: #26314a;
-        border: 1px solid #3e4e70;
-        color: #c7d4eb;
+        background-color: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #d2d8e5;
         font-size: 12px;
         font-weight: 800;
         display: inline-flex;
@@ -1004,7 +1202,7 @@ SOFTWARE.
       .od-relay-main {
         font-size: 13px;
         font-weight: 700;
-        line-height: 1.2;
+        line-height: 1.22;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1025,55 +1223,55 @@ SOFTWARE.
         opacity: 0.9;
       }
 
-      /* 激活态主焦点（金色高对比主按钮） */
+      /* 激活态主焦点（绝区零标志金黄高对比主按钮） */
       .od-relay-btn.is-primary {
-        background-color: #e5b93d;
-        border-color: #f5d36d;
-        color: #111520;
-        box-shadow: 0 4px 14px rgba(229, 185, 61, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        background: linear-gradient(180deg, #f5d365 0%, #e7ba3c 100%);
+        border-color: #fae18c;
+        color: #13151a;
+        box-shadow: 0 5px 16px rgba(231, 186, 60, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
       }
       .od-relay-btn.is-primary:hover:not(:disabled) {
-        background-color: #f0c74f;
-        border-color: #fbe192;
+        background: linear-gradient(180deg, #f9dc7a 0%, #efc449 100%);
+        border-color: #fde9a4;
       }
       .od-relay-btn.is-primary .od-relay-num {
-        background-color: rgba(17, 21, 32, 0.16);
-        border-color: rgba(17, 21, 32, 0.28);
-        color: #111520;
+        background-color: rgba(19, 21, 26, 0.16);
+        border-color: rgba(19, 21, 26, 0.28);
+        color: #13151a;
       }
       .od-relay-btn.is-primary .od-relay-sub {
-        color: #2c2410;
+        color: #2b2410;
         opacity: 0.92;
       }
 
       /* 完成退位次级态（按钮 1 完成后让出视觉焦点给按钮 2） */
       .od-relay-btn.is-done {
-        background-color: #192233;
-        border-color: #2e453e;
-        color: #d7e3f7;
+        background-color: #181d26;
+        border-color: rgba(82, 214, 154, 0.30);
+        color: #dde4f2;
       }
       .od-relay-btn.is-done:hover:not(:disabled) {
-        background-color: #212d42;
-        border-color: #416358;
+        background-color: #202633;
+        border-color: rgba(82, 214, 154, 0.50);
       }
       .od-relay-btn.is-done .od-relay-num {
-        background-color: rgba(52, 183, 122, 0.18);
-        border-color: rgba(52, 183, 122, 0.56);
-        color: #77e6b2;
+        background-color: rgba(82, 214, 154, 0.16);
+        border-color: rgba(82, 214, 154, 0.52);
+        color: #6fe3ad;
       }
       .od-relay-btn.is-done .od-relay-sub {
-        color: #8ea3c2;
+        color: #8f9bb0;
       }
 
-      /* 已复制确认态（按钮 2 复制后的清晰反馈，仍保持高可见且可重复点击） */
+      /* 已复制确认态（按钮 2 复制后的清晰反馈） */
       .od-relay-btn.is-copied {
-        background-color: #143628;
+        background-color: #133124;
         border-color: #2f7d5b;
-        color: #b7f5d6;
+        color: #baf5d8;
         box-shadow: 0 3px 12px rgba(47, 125, 91, 0.22);
       }
       .od-relay-btn.is-copied:hover:not(:disabled) {
-        background-color: #1a4533;
+        background-color: #19402f;
         border-color: #3d9e74;
       }
       .od-relay-btn.is-copied .od-relay-num {
@@ -1085,20 +1283,27 @@ SOFTWARE.
         color: #8cdbb4;
       }
 
-      /* 采集中危险停止态（与按钮 1 同尺寸替换） */
+      /* 采集中危险停止态 */
       .od-relay-btn.is-danger {
-        background-color: #562129;
-        border-color: #9c3b49;
-        color: #ffd0d6;
+        background-color: #541f27;
+        border-color: #9e3a48;
+        color: #ffd2d8;
       }
       .od-relay-btn.is-danger:hover:not(:disabled) {
-        background-color: #6b2933;
-        border-color: #bd495a;
+        background-color: #692731;
+        border-color: #bf4859;
       }
       .od-relay-btn.is-danger .od-relay-num {
         background-color: rgba(255, 197, 204, 0.14);
         border-color: rgba(255, 197, 204, 0.36);
-        color: #ffd0d6;
+        color: #ffd2d8;
+      }
+
+      /* 双列次级辅助操作行 */
+      .od-aux-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
       }
 
       /* 辅助操作按钮 */
@@ -1106,12 +1311,12 @@ SOFTWARE.
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        background-color: #1c2437;
-        color: #dce6f8;
-        border: 1px solid #323f5c;
+        gap: 5px;
+        background-color: #1c202b;
+        color: #dde4f2;
+        border: 1px solid rgba(255, 255, 255, 0.11);
         border-radius: 8px;
-        padding: 6px 11px;
+        padding: 6px 10px;
         font-size: 11.5px;
         font-weight: 600;
         line-height: 1.2;
@@ -1120,8 +1325,8 @@ SOFTWARE.
         transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
       }
       .od-btn:hover:not(:disabled) {
-        background-color: #26314a;
-        border-color: #4b5e85;
+        background-color: #252b39;
+        border-color: rgba(255, 255, 255, 0.22);
       }
       .od-btn:disabled {
         opacity: 0.4;
@@ -1129,25 +1334,32 @@ SOFTWARE.
       }
       .od-btn-ghost {
         background-color: transparent;
-        border-color: #2b364d;
-        color: #a8b6d0;
+        border-color: rgba(255, 255, 255, 0.11);
+        color: #adb6c8;
       }
       .od-btn-ghost:hover:not(:disabled) {
-        background-color: #1c2436;
-        color: #eef3fc;
-        border-color: #415175;
+        background-color: rgba(255, 255, 255, 0.07);
+        color: #f4f7fc;
+        border-color: rgba(255, 255, 255, 0.20);
       }
-      .od-btn-aux-full {
+      .od-btn-aux-half {
         width: 100%;
-        height: 32px;
-        background-color: #161d2c;
-        border-color: #2a354d;
-        color: #b7c5df;
+        height: 30px;
+        padding: 0 7px;
+        font-size: 11px;
+        background-color: #171b24;
+        border-color: rgba(255, 255, 255, 0.09);
+        color: #b7c0d2;
+        overflow: hidden;
       }
-      .od-btn-aux-full:hover:not(:disabled) {
-        background-color: #1e273c;
-        border-color: #405175;
-        color: #eef3fc;
+      .od-btn-aux-half span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .od-btn-aux-half:hover:not(:disabled) {
+        background-color: #202634;
+        border-color: rgba(255, 255, 255, 0.18);
+        color: #f1f4fa;
       }
 
       /* 左栏底部紧凑语义状态提示区 */
@@ -1159,9 +1371,10 @@ SOFTWARE.
         gap: 7px;
         padding: 8px 10px;
         border-radius: 9px;
-        border: 1px solid #263148;
-        background: #101521;
-        color: #b8c6df;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 3px solid #6b768f;
+        background: #0f1218;
+        color: #b7c0d2;
         font-size: 11px;
         line-height: 1.48;
       }
@@ -1169,7 +1382,7 @@ SOFTWARE.
         flex-shrink: 0;
         margin-top: 1px;
         display: inline-flex;
-        color: #889bc0;
+        color: #8f9bb2;
       }
       #od-zzz-status .od-status-text {
         flex: 1;
@@ -1177,27 +1390,31 @@ SOFTWARE.
         word-break: break-word;
       }
       #od-zzz-status.is-working {
-        background: #152136;
-        border-color: #324c78;
-        color: #dbe8ff;
+        background: rgba(34, 62, 108, 0.24);
+        border-color: rgba(107, 182, 255, 0.28);
+        border-left-color: #6bb6ff;
+        color: #dbe9ff;
       }
-      #od-zzz-status.is-working .od-status-icon { color: #7db4ff; }
+      #od-zzz-status.is-working .od-status-icon { color: #7dbbff; }
       #od-zzz-status.is-success {
-        background: #10261d;
-        border-color: #245e45;
-        color: #a8edc9;
+        background: rgba(24, 72, 50, 0.26);
+        border-color: rgba(82, 214, 154, 0.30);
+        border-left-color: #52d69a;
+        color: #b3f0d0;
       }
-      #od-zzz-status.is-success .od-status-icon { color: #6fe3a8; }
+      #od-zzz-status.is-success .od-status-icon { color: #68e0a7; }
       #od-zzz-status.is-warn {
-        background: #2c2111;
-        border-color: #6b4e21;
-        color: #ffd38a;
+        background: rgba(92, 62, 20, 0.26);
+        border-color: rgba(245, 184, 85, 0.34);
+        border-left-color: #f4b855;
+        color: #ffd794;
       }
       #od-zzz-status.is-warn .od-status-icon { color: #f4b855; }
       #od-zzz-status.is-error {
-        background: #2c151b;
-        border-color: #6f2d38;
-        color: #ffc2ca;
+        background: rgba(98, 30, 40, 0.28);
+        border-color: rgba(242, 106, 122, 0.36);
+        border-left-color: #f26a7a;
+        color: #ffc5cc;
       }
       #od-zzz-status.is-error .od-status-icon { color: #ff8a97; }
 
@@ -1206,7 +1423,7 @@ SOFTWARE.
         flex: 1 1 auto;
         min-width: 0;
         min-height: 0;
-        background: #0e121c;
+        background: #0f1116;
         padding: 12px 14px;
         display: flex;
         flex-direction: column;
@@ -1227,7 +1444,7 @@ SOFTWARE.
         min-width: 0;
       }
       .od-preview-icon {
-        color: #8ca0c4;
+        color: #939db2;
         display: inline-flex;
         align-items: center;
         flex-shrink: 0;
@@ -1235,7 +1452,7 @@ SOFTWARE.
       .od-preview-title {
         font-size: 12.5px;
         font-weight: 700;
-        color: #dce5f7;
+        color: #e4eaf6;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1243,9 +1460,9 @@ SOFTWARE.
       .od-readonly-tag {
         font-size: 10.5px;
         font-weight: 600;
-        color: #8f9fba;
-        background: #171e2f;
-        border: 1px solid #28344c;
+        color: #96a0b4;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.10);
         border-radius: 999px;
         padding: 2px 9px;
         white-space: nowrap;
@@ -1253,14 +1470,14 @@ SOFTWARE.
         font-variant-numeric: tabular-nums;
       }
       .od-readonly-tag.is-probing {
-        color: #f8d468;
-        background: rgba(229, 185, 61, 0.14);
-        border-color: rgba(229, 185, 61, 0.45);
+        color: #f6d365;
+        background: rgba(242, 201, 76, 0.14);
+        border-color: rgba(242, 201, 76, 0.45);
       }
       .od-readonly-tag.is-complete {
-        color: #7be8b3;
-        background: rgba(52, 183, 122, 0.14);
-        border-color: rgba(52, 183, 122, 0.45);
+        color: #74e6b1;
+        background: rgba(82, 214, 154, 0.14);
+        border-color: rgba(82, 214, 154, 0.42);
       }
 
       .od-preview-toolbar {
@@ -1275,9 +1492,9 @@ SOFTWARE.
         flex-wrap: wrap;
       }
       .od-pill {
-        background: #161d2d;
-        color: #9baac5;
-        border: 1px solid #283349;
+        background: #171a22;
+        color: #9ca5b8;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 999px;
         padding: 3px 10px;
         font-size: 11px;
@@ -1288,14 +1505,14 @@ SOFTWARE.
         transition: background-color 0.13s ease, color 0.13s ease, border-color 0.13s ease;
       }
       .od-pill:hover {
-        color: #eef3fc;
-        border-color: #425375;
-        background: #1e273c;
+        color: #f1f4fa;
+        border-color: rgba(255, 255, 255, 0.20);
+        background: #1f2430;
       }
       .od-pill.active {
-        background: rgba(229, 185, 61, 0.16);
-        color: #f8d468;
-        border-color: rgba(229, 185, 61, 0.56);
+        background: rgba(242, 201, 76, 0.16);
+        color: #f7d66b;
+        border-color: rgba(242, 201, 76, 0.56);
         font-weight: 700;
       }
 
@@ -1313,24 +1530,31 @@ SOFTWARE.
       }
       .od-search-icon {
         position: absolute;
-        left: 9px;
-        color: #7c8ca8;
+        left: 10px;
+        color: #7c8599;
         pointer-events: none;
         display: inline-flex;
       }
       .od-input {
         width: 100%;
-        background: #0a0e16;
-        color: #eef3fc;
-        border: 1px solid #273248;
+        height: 31px;
+        background: #0b0d12;
+        color: #f1f4fa;
+        border: 1px solid rgba(255, 255, 255, 0.10);
         border-radius: 8px;
-        padding: 6px 28px 6px 30px;
+        padding: 0 28px 0 30px;
         font-size: 12px;
         outline: none;
-        transition: border-color 0.14s ease;
+        transition: border-color 0.14s ease, background-color 0.14s ease;
       }
-      .od-input::placeholder { color: #71819e; }
-      .od-input:focus { border-color: #dca928; }
+      .od-input::placeholder { color: #6e778b; }
+      .od-input:focus {
+        border-color: rgba(242, 201, 76, 0.65);
+        background: #0e1017;
+      }
+      #od-sort-btn {
+        height: 31px;
+      }
       .od-search-clear {
         position: absolute;
         right: 6px;
@@ -1339,7 +1563,7 @@ SOFTWARE.
         border: none;
         border-radius: 50%;
         background: transparent;
-        color: #8c9cb8;
+        color: #8c95a8;
         cursor: pointer;
         display: none;
         align-items: center;
@@ -1348,8 +1572,8 @@ SOFTWARE.
       }
       .od-search-clear.show { display: inline-flex; }
       .od-search-clear:hover {
-        background: #232d42;
-        color: #eef3fc;
+        background: rgba(255, 255, 255, 0.10);
+        color: #f1f4fa;
       }
 
       /* ─── 代理人卡片列表（全高独立滚动） ─── */
@@ -1357,18 +1581,18 @@ SOFTWARE.
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
-        border: 1px solid #1f283b;
+        border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 10px;
         padding: 7px;
-        background: #0b0f18;
+        background: #0b0d12;
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
       #od-zzz-list::-webkit-scrollbar { width: 6px; }
       #od-zzz-list::-webkit-scrollbar-track { background: transparent; }
-      #od-zzz-list::-webkit-scrollbar-thumb { background: #2b364d; border-radius: 999px; }
-      #od-zzz-list::-webkit-scrollbar-thumb:hover { background: #3e4e70; }
+      #od-zzz-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+      #od-zzz-list::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
 
       .od-empty-state {
         flex: 1;
@@ -1377,7 +1601,7 @@ SOFTWARE.
         align-items: center;
         justify-content: center;
         gap: 8px;
-        color: #8a9ab6;
+        color: #8d96aa;
         padding: 32px 20px;
         text-align: center;
       }
@@ -1385,9 +1609,9 @@ SOFTWARE.
         width: 40px;
         height: 40px;
         border-radius: 12px;
-        background: #141b2a;
-        border: 1px solid #253149;
-        color: #8ca0c4;
+        background: #151821;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #939db2;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1395,37 +1619,56 @@ SOFTWARE.
       .od-empty-title {
         font-size: 13px;
         font-weight: 700;
-        color: #c8d5ec;
+        color: #d4dce9;
       }
       .od-empty-sub {
         font-size: 11.5px;
-        color: #8293b0;
+        color: #858fa3;
         max-width: 340px;
         line-height: 1.55;
       }
 
       .od-av-card {
-        background: #151c2b;
-        border: 1px solid #232e44;
-        border-left: 3px solid #596987;
+        background: #161921;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-left: 3px solid #596378;
         border-radius: 9px;
-        padding: 8px 10px;
+        padding: 8px 11px;
         display: flex;
         flex-direction: column;
         gap: 6px;
         transition: background-color 0.13s ease, border-color 0.13s ease, box-shadow 0.13s ease;
       }
       .od-av-card:hover {
-        background: #1a2335;
-        border-color: #32415e;
+        background: #1c202a;
+        border-color: rgba(255, 255, 255, 0.15);
       }
-      .od-av-card.is-s { border-left-color: #e5b93d; }
-      .od-av-card.is-a { border-left-color: #a875f5; }
-      .od-av-card.is-locked { opacity: 0.76; }
+      .od-av-card.is-s { border-left-color: #f2c94c; }
+      .od-av-card.is-a { border-left-color: #b182ff; }
+      .od-extra-tools, .od-extra-choice {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #c8d1e2;
+      }
+      .od-extra-tools { flex-wrap: wrap; }
+      .od-extra-tools[hidden] { display: none; }
+      #od-extra-count { margin-right: auto; }
+      .od-extra-choice { cursor: pointer; white-space: nowrap; }
+      .od-extra-choice input {
+        appearance: auto;
+        accent-color: #f3cc58;
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        cursor: pointer;
+      }
+      .od-extra-choice:has(input:checked) { color: #f5d36d; }
       .od-av-card.is-probing {
-        background: #1c2438;
-        border-color: rgba(229, 185, 61, 0.72);
-        box-shadow: 0 0 0 1px rgba(229, 185, 61, 0.24);
+        background: #1f232e;
+        border-color: rgba(242, 201, 76, 0.72);
+        box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.24);
       }
 
       .od-av-row1 {
@@ -1444,7 +1687,7 @@ SOFTWARE.
       .od-av-name {
         font-weight: 700;
         font-size: 13px;
-        color: #f3f7ff;
+        color: #f5f7fc;
         white-space: nowrap;
       }
       .od-av-right {
@@ -1466,12 +1709,24 @@ SOFTWARE.
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
-      .od-b-s { background: #3d2f0f; color: #ffd86b; border: 1px solid #8c6a1b; }
-      .od-b-a { background: #2c1d42; color: #dab8ff; border: 1px solid #67439c; }
+      .od-b-s { background: rgba(242, 201, 76, 0.16); color: #f9d870; border: 1px solid rgba(242, 201, 76, 0.44); }
+      .od-b-a { background: rgba(177, 130, 255, 0.15); color: #d8b8ff; border: 1px solid rgba(177, 130, 255, 0.42); }
       .od-b-meta {
-        background: #1c2436;
-        color: #c2cfe6;
-        border: 1px solid #2e3b55;
+        background: rgba(255, 255, 255, 0.05);
+        color: #c2cadb;
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        font-weight: 600;
+      }
+      .od-b-builtin {
+        background: rgba(255, 255, 255, 0.03);
+        color: #8c96aa;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-weight: 500;
+      }
+      .od-b-rec {
+        background: rgba(103, 211, 250, 0.11);
+        color: #7cd8fb;
+        border: 1px solid rgba(103, 211, 250, 0.30);
         font-weight: 600;
       }
       .od-el-dot {
@@ -1481,31 +1736,31 @@ SOFTWARE.
         flex-shrink: 0;
       }
       .od-b-rank {
-        background: #20283b;
-        color: #b4c2dc;
-        border: 1px solid #303c56;
+        background: rgba(255, 255, 255, 0.05);
+        color: #b4bdcf;
+        border: 1px solid rgba(255, 255, 255, 0.09);
         font-weight: 600;
       }
       .od-b-rank-max {
-        background: #2a2242;
-        color: #d7c2ff;
-        border: 1px solid #59468f;
+        background: rgba(177, 130, 255, 0.16);
+        color: #dec7ff;
+        border: 1px solid rgba(177, 130, 255, 0.42);
       }
-      .od-b-lv-max { background: #123326; color: #7be8b3; border: 1px solid #236148; }
-      .od-b-lv-cap { background: #3d2810; color: #ffc46b; border: 1px solid #80541e; }
-      .od-b-lv-mid { background: #162942; color: #8ec5ff; border: 1px solid #2b4d7a; }
-      .od-b-locked { background: #202635; color: #96a4bf; border: 1px solid #323c52; font-weight: 600; }
-      .od-b-core-max { background: #123326; color: #7be8b3; border: 1px solid #236148; }
-      .od-b-core-mid { background: #362614; color: #f5be78; border: 1px solid #6e4c23; }
+      .od-b-lv-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .od-b-lv-cap { background: rgba(245, 174, 74, 0.15); color: #ffc670; border: 1px solid rgba(245, 174, 74, 0.38); }
+      .od-b-lv-mid { background: rgba(107, 182, 255, 0.14); color: #94cbff; border: 1px solid rgba(107, 182, 255, 0.34); }
+      .od-b-locked { background: rgba(255, 255, 255, 0.05); color: #96a0b4; border: 1px solid rgba(255, 255, 255, 0.10); font-weight: 600; }
+      .od-b-core-max { background: rgba(82, 214, 154, 0.13); color: #7ae5b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .od-b-core-mid { background: rgba(245, 174, 74, 0.14); color: #f6c077; border: 1px solid rgba(245, 174, 74, 0.34); }
       .od-b-probing {
-        background: rgba(229, 185, 61, 0.2);
+        background: rgba(242, 201, 76, 0.2);
         color: #ffde7a;
-        border: 1px solid rgba(229, 185, 61, 0.72);
+        border: 1px solid rgba(242, 201, 76, 0.72);
       }
       .od-b-probed {
-        background: rgba(34, 138, 92, 0.2);
+        background: rgba(82, 214, 154, 0.16);
         color: #7ee8b6;
-        border: 1px solid rgba(56, 178, 122, 0.52);
+        border: 1px solid rgba(82, 214, 154, 0.48);
       }
 
       .od-av-row2 {
@@ -1529,21 +1784,21 @@ SOFTWARE.
         min-width: 36px;
         gap: 3px;
         padding: 1px 5px;
-        border-radius: 4px;
-        background: #101624;
-        border: 1px solid #263147;
+        border-radius: 5px;
+        background: #101218;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         font-size: 10.5px;
         line-height: 1.45;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
-      .od-skill-k { color: #8798b6; font-weight: 500; }
-      .od-skill-v { color: #dce6f8; font-weight: 700; }
+      .od-skill-k { color: #858fa4; font-weight: 500; }
+      .od-skill-v { color: #e2e8f5; font-weight: 700; }
       .od-skill-chip.is-high {
-        border-color: #2f5448;
-        background: #11241e;
+        border-color: rgba(82, 214, 154, 0.30);
+        background: rgba(82, 214, 154, 0.08);
       }
-      .od-skill-chip.is-high .od-skill-v { color: #8be6bc; }
+      .od-skill-chip.is-high .od-skill-v { color: #85e6b9; }
 
       .od-wp-line {
         display: inline-flex;
@@ -1558,21 +1813,21 @@ SOFTWARE.
         display: inline-flex;
         align-items: center;
         padding: 1px 6px;
-        border-radius: 4px;
+        border-radius: 5px;
         font-size: 10.5px;
         font-weight: 700;
         white-space: nowrap;
       }
-      .od-wp-tag-eq-max { background: #133427; color: #7be8b3; border: 1px solid #24634a; }
-      .od-wp-tag-eq-low { background: #3a2811; color: #ffc870; border: 1px solid #7a531f; }
-      .od-wp-tag-bag { background: #112e3d; color: #72dbff; border: 1px solid #1f5d7a; }
-      .od-wp-tag-miss { background: #212736; color: #9aa8c4; border: 1px solid #343e54; }
+      .od-wp-tag-eq-max { background: rgba(82, 214, 154, 0.13); color: #7be8b3; border: 1px solid rgba(82, 214, 154, 0.34); }
+      .od-wp-tag-eq-low { background: rgba(245, 174, 74, 0.15); color: #ffc870; border: 1px solid rgba(245, 174, 74, 0.36); }
+      .od-wp-tag-bag { background: rgba(103, 211, 250, 0.13); color: #72dbff; border: 1px solid rgba(103, 211, 250, 0.34); }
+      .od-wp-tag-miss { background: rgba(255, 255, 255, 0.05); color: #9ca5b8; border: 1px solid rgba(255, 255, 255, 0.10); }
       .od-wp-detail {
-        color: #c3cfe5;
+        color: #c8d1e2;
         font-variant-numeric: tabular-nums;
       }
       .od-wp-extra {
-        color: #8d9cb8;
+        color: #8b94a8;
       }
 
       /* ─── 窄屏自动回退为上下结构 ─── */
@@ -1590,7 +1845,7 @@ SOFTWARE.
         .od-sidebar {
           width: 100%;
           border-right: none;
-          border-bottom: 1px solid #212b3f;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
           overflow-y: visible;
         }
         .od-main {
@@ -1600,7 +1855,7 @@ SOFTWARE.
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .od-spin { animation: none; }
+        .od-spin, #od-zzz-fab.is-running .od-fab-dot { animation: none; }
         #od-zzz-fab, .od-btn, .od-relay-btn, .od-pill, .od-av-card, .od-progress-bar { transition: none; }
       }
     `;
@@ -1609,7 +1864,7 @@ SOFTWARE.
     const fab = document.createElement('button');
     fab.id = 'od-zzz-fab';
     fab.type = 'button';
-    fab.innerHTML = `${ICONS.logo}<span>自动配队采集</span>`;
+    fab.innerHTML = `<span class="od-fab-dot" aria-hidden="true"></span>${ICONS.logo}<span id="od-fab-label">采集至 OneDragon</span>`;
     document.body.appendChild(fab);
 
     const panel = document.createElement('div');
@@ -1621,9 +1876,10 @@ SOFTWARE.
         <span class="od-brand-icon">${ICONS.logo}</span>
         <div class="od-title-wrap">
           <span class="od-title">OneDragon 养成快照采集器</span>
+          <span class="od-ver-pill" title="采集脚本版本">v${escapeHtml(SCRIPT_VERSION)}</span>
           <span class="od-role-pill" id="od-role-pill">未读取账号</span>
         </div>
-        <button class="od-btn od-btn-ghost" type="button" id="od-close-btn">${ICONS.close}<span>收起</span></button>
+        <button class="od-btn od-btn-ghost" type="button" id="od-close-btn" title="收起面板 (Esc)">${ICONS.close}<span>收起</span></button>
       </div>
 
       <div class="od-workspace">
@@ -1637,23 +1893,20 @@ SOFTWARE.
             <div class="od-stat-cell">
               <span class="od-stat-label">S / A 级分布</span>
               <span class="od-stat-value" id="od-stat-rarity"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub">按已拥有统计</span>
+              <span class="od-stat-sub">已拥有统计</span>
             </div>
             <div class="od-stat-cell">
-              <span class="od-stat-label">已持有专属音擎</span>
+              <span class="od-stat-label">专属音擎</span>
               <span class="od-stat-value" id="od-stat-sig"><span class="od-stat-muted">--</span></span>
               <span class="od-stat-sub" id="od-stat-sig-sub">含仓库未装备</span>
             </div>
             <div class="od-stat-cell">
               <span class="od-stat-label">未满级代理人</span>
               <span class="od-stat-value" id="od-stat-unmax"><span class="od-stat-muted">--</span></span>
-              <span class="od-stat-sub">含核心技与专属音擎</span>
+              <span class="od-stat-sub">含核心与专武</span>
             </div>
           </div>
 
-          <div style="font-size:13px;line-height:1.5;color:#cce1ff;margin:8px 0">
-            <span id="od-gear-summary">同步采集已装备驱动盘和主副词条。</span>
-          </div>
           <div class="od-pipeline-card" id="od-pipeline-card">
             <div class="od-pipeline-head">
               <span>采集进度</span>
@@ -1666,7 +1919,7 @@ SOFTWARE.
                   <span class="od-stage-line"></span>
                 </div>
                 <div class="od-stage-body">
-                  <div class="od-stage-name">读取账号与代理人练度</div>
+                  <div class="od-stage-name">读取代理人名单与练度</div>
                   <div class="od-stage-detail" id="od-stage1-detail">等待开始采集</div>
                 </div>
               </div>
@@ -1675,8 +1928,8 @@ SOFTWARE.
                   <span class="od-stage-dot" id="od-stage2-dot">2</span>
                 </div>
                 <div class="od-stage-body">
-                  <div class="od-stage-name">全量采集核心映射与库存</div>
-                  <div class="od-stage-detail" id="od-stage2-detail">读取完成后自动衔接执行</div>
+                  <div class="od-stage-name">采集核心映射与库存</div>
+                  <div class="od-stage-detail" id="od-stage2-detail">读取完成后自动执行，亦可先加选未拥有</div>
                 </div>
               </div>
             </div>
@@ -1685,12 +1938,23 @@ SOFTWARE.
             </div>
           </div>
 
+          <div class="od-scope-card" id="od-scope-card">
+            <div class="od-scope-head">
+              <span class="od-scope-title">采集范围</span>
+              <div class="od-scope-group" id="od-scope-group" role="group" aria-label="采集范围">
+                <button class="od-scope-btn" type="button" data-scope="all_owned" title="采集全部已拥有代理人，缺失材料家族自动补探">全部已拥有</button>
+                <button class="od-scope-btn" type="button" data-scope="unmaxed" title="只采未达标代理人，已达标（Lv60 + 核心F + 专武Lv60）跳过">跳过已达标</button>
+              </div>
+            </div>
+            <div class="od-scope-hint" id="od-scope-hint">已达标 = Lv60 + 核心技 F + 持有专武则专武 Lv60；缺失材料家族自动补探</div>
+          </div>
+
           <div class="od-action-stack">
             <button class="od-relay-btn is-primary" type="button" id="od-collect-btn">
               <span class="od-relay-num" id="od-collect-num">1</span>
               <span class="od-relay-text">
                 <span class="od-relay-main" id="od-collect-label">采集快照数据</span>
-                <span class="od-relay-sub" id="od-collect-sub">自动串联读取练度与全量采集库存</span>
+                <span class="od-relay-sub" id="od-collect-sub">自动读取练度并采集材料</span>
               </span>
               <span class="od-relay-icon" id="od-collect-icon">${ICONS.collect}</span>
             </button>
@@ -1712,9 +1976,14 @@ SOFTWARE.
               <span class="od-relay-icon" id="od-copy-icon">${ICONS.copy}</span>
             </button>
 
-            <button class="od-btn od-btn-aux-full" type="button" id="od-download-btn" disabled>
-              ${ICONS.download}<span id="od-download-label">下载 JSON 文件</span>
-            </button>
+            <div class="od-aux-row">
+              <button class="od-btn od-btn-aux-half" type="button" id="od-roster-btn" title="先读取名单并在「未拥有」中手动加选角色">
+                ${ICONS.database}<span id="od-roster-label">先读名单 / 加选</span>
+              </button>
+              <button class="od-btn od-btn-aux-half" type="button" id="od-download-btn" disabled title="导出本地 JSON 文件">
+                ${ICONS.download}<span id="od-download-label">下载 JSON</span>
+              </button>
+            </div>
           </div>
 
           <div id="od-zzz-status" class="is-idle" role="status" aria-live="polite">
@@ -1729,7 +1998,7 @@ SOFTWARE.
               <span class="od-preview-icon">${ICONS.database}</span>
               <span class="od-preview-title" id="od-preview-title">代理人练度一览 · 等待采集账号数据</span>
             </div>
-            <span class="od-readonly-tag" id="od-probe-counter">只读预览</span>
+            <span class="od-readonly-tag" id="od-probe-counter">待采集</span>
           </div>
 
           <div class="od-preview-toolbar">
@@ -1748,13 +2017,18 @@ SOFTWARE.
               </div>
               <button class="od-btn" type="button" id="od-sort-btn">${ICONS.sortDesc}<span>等级降序</span></button>
             </div>
+            <div class="od-extra-tools" id="od-extra-tools" hidden>
+              <span id="od-extra-count" aria-live="polite"></span>
+              <button class="od-pill" type="button" id="od-extra-all">全选当前列表</button>
+              <button class="od-pill" type="button" id="od-extra-clear">清空加选</button>
+            </div>
           </div>
 
           <div id="od-zzz-list">
             <div class="od-empty-state">
               <span class="od-empty-icon">${ICONS.database}</span>
               <div class="od-empty-title">尚未采集代理人数据</div>
-              <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」，自动读取全部代理人练度、专属音擎与背包库存；完成后点击步骤 2「复制快照 JSON」。</div>
+              <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选」勾选未拥有及预告代理人后再采集。</div>
             </div>
           </div>
         </main>
@@ -1762,6 +2036,7 @@ SOFTWARE.
     `;
     document.body.appendChild(panel);
 
+    const fabLabelEl = fab.querySelector('#od-fab-label');
     const statusBar = panel.querySelector('#od-zzz-status');
     const statusIconEl = panel.querySelector('#od-status-icon');
     const statusTextEl = panel.querySelector('#od-status-text');
@@ -1796,6 +2071,8 @@ SOFTWARE.
     const collectIconEl = panel.querySelector('#od-collect-icon');
     const stopBtn = panel.querySelector('#od-stop-btn');
     const stopSubEl = panel.querySelector('#od-stop-sub');
+    const rosterBtn = panel.querySelector('#od-roster-btn');
+    const rosterLabelEl = panel.querySelector('#od-roster-label');
     const copyBtn = panel.querySelector('#od-copy-btn');
     const copyNumEl = panel.querySelector('#od-copy-num');
     const copyLabelEl = panel.querySelector('#od-copy-label');
@@ -1805,6 +2082,13 @@ SOFTWARE.
     const downloadLabelEl = panel.querySelector('#od-download-label');
     const sortBtn = panel.querySelector('#od-sort-btn');
     const filterPillsEl = panel.querySelector('#od-filter-pills');
+    const extraTools = panel.querySelector('#od-extra-tools');
+    const extraCount = panel.querySelector('#od-extra-count');
+    const extraAll = panel.querySelector('#od-extra-all');
+    const extraClear = panel.querySelector('#od-extra-clear');
+    const scopeGroupEl = panel.querySelector('#od-scope-group');
+    const scopeHintEl = panel.querySelector('#od-scope-hint');
+    loadCollectScope();
 
     function setStatus(msg, level = 'idle') {
       statusBar.className = `is-${level}`;
@@ -1817,6 +2101,365 @@ SOFTWARE.
 
     function getUnlockedAvatars() {
       return state.avatars.filter((a) => a.unlocked);
+    }
+
+    function scopeLabel(scope = state.collectScope) {
+      return scope === 'unmaxed' ? '跳过已达标' : '全部已拥有';
+    }
+
+    function loadCollectScope() {
+      try {
+        const saved = localStorage.getItem(COLLECT_SCOPE_KEY);
+        if (saved === 'all_owned' || saved === 'unmaxed') state.collectScope = saved;
+      } catch { /* 忽略本地存储不可用 */ }
+    }
+
+    function saveCollectScope() {
+      try {
+        localStorage.setItem(COLLECT_SCOPE_KEY, state.collectScope);
+      } catch { /* 忽略本地存储不可用 */ }
+    }
+
+    function isAvatarFulfilled(av) {
+      return Boolean(av && av.unlocked && !isAgentUnmaxed(av, state.weaponMap));
+    }
+
+    function getOwnedForScope() {
+      const owned = getUnlockedAvatars();
+      return state.collectScope === 'unmaxed'
+        ? owned.filter((av) => !isAvatarFulfilled(av))
+        : owned;
+    }
+
+    function syncScopeControl() {
+      if (!scopeGroupEl) return;
+      scopeGroupEl.querySelectorAll('.od-scope-btn').forEach((btn) => {
+        const active = btn.dataset.scope === state.collectScope;
+        btn.classList.toggle('active', active);
+        btn.disabled = state.running;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (scopeHintEl) {
+        scopeHintEl.textContent = state.collectScope === 'unmaxed'
+          ? '跳过已达标（Lv60 + 核心技 F + 持有专武则专武 Lv60），缺失材料家族自动补探'
+          : '采集全部已拥有代理人；缺失材料家族自动补探，确保库存完整';
+      }
+    }
+
+    function roleQuery(role) {
+      return `uid=${encodeURIComponent(role.uid)}&region=${encodeURIComponent(role.region)}`;
+    }
+
+    function saveExtraIds() {
+      try {
+        if (state.extraIds.size) {
+          localStorage.setItem(state.extraKey, JSON.stringify([...state.extraIds]));
+        } else {
+          localStorage.removeItem(state.extraKey);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function restoreExtraIds(role, locked) {
+      const key = `od:zzz:extra-avatars:v1:${roleQuery(role)}`;
+      if (state.extraKey !== key) {
+        state.extraKey = key;
+        state.extraIds.clear();
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(saved)) state.extraIds = new Set(saved.filter(Number.isSafeInteger));
+        } catch {
+          return;
+        }
+      }
+      const available = new Set(locked.map(avatar => avatar.avatar_id));
+      const previousSize = state.extraIds.size;
+      for (const id of state.extraIds) {
+        if (!available.has(id)) state.extraIds.delete(id);
+      }
+      if (previousSize !== state.extraIds.size) saveExtraIds();
+    }
+
+    async function readBasicEntries(query, cachedList) {
+      const data = cachedList || await apiRequest(
+        `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/avatar_basic_list?${query}`
+      );
+      const entries = (data?.list || []).filter(entry => Number(entry?.avatar?.id) > 0);
+      if (!entries.length) throw new Error('官方养成指南未返回代理人列表，请刷新页面后重试。');
+      return entries;
+    }
+
+    function resetSnapshot({ clearCache = false } = {}) {
+      state.lastJson = '';
+      state.lastMeta = null;
+      state.copiedOnce = false;
+      state.probingAvatarId = 0;
+      if (clearCache) {
+        state.materialCache = createMaterialCache();
+        state.probedIds.clear();
+      } else {
+        syncProbedIdsFromCache();
+      }
+      PAGE_WIN.__odLastSnapshotJson = '';
+    }
+
+    function resolveProbeWeaponId(av) {
+      return av.signature_weapon_id
+        || (av.equipped_weapon && av.equipped_weapon.weapon_id)
+        || (state.weapons.find((w) => w.profession === av.profession) || {}).weapon_id
+        || 0;
+    }
+
+    function isCatalogProbeMode() {
+      if (!CATALOG_PROBE_IDS.length || !state.avatars.length) return false;
+      const byId = new Map(state.avatars.map((a) => [a.avatar_id, a]));
+      return CATALOG_PROBE_IDS.every((id) => {
+        const av = byId.get(id);
+        return Boolean(av && !av.is_teaser);
+      });
+    }
+
+    function catalogFamiliesOfId(aid) {
+      if (typeof CATALOG_FAMILIES === 'undefined') return [];
+      const raw = CATALOG_FAMILIES[String(aid)];
+      if (!raw) return [];
+      const fams = [];
+      if (raw[0]) fams.push(`e${raw[0]}`);
+      if (raw[1]) fams.push(`p${raw[1]}`);
+      if (raw[2]) fams.push(`x${raw[2]}`);
+      if (raw[3]) fams.push(`w${raw[3]}`);
+      return fams;
+    }
+
+    function computeTargetPlan() {
+      const byId = new Map(state.avatars.map((avatar) => [avatar.avatar_id, avatar]));
+      const owned = getUnlockedAvatars();
+      const baseOwned = getOwnedForScope();
+      const chosenIds = new Set();
+      const targets = [];
+      const addIfPresent = (avatar) => {
+        if (!avatar || chosenIds.has(avatar.avatar_id)) return false;
+        chosenIds.add(avatar.avatar_id);
+        targets.push(avatar);
+        return true;
+      };
+      for (const av of baseOwned) addIfPresent(av);
+      const baseCount = targets.length;
+      const extraAvatars = state.avatars.filter((avatar) => !avatar.unlocked && state.extraIds.has(avatar.avatar_id));
+      for (const av of extraAvatars) addIfPresent(av);
+      if (!isCatalogProbeMode()) {
+        return {
+          targets,
+          baseCount,
+          skippedCount: owned.filter((av) => !chosenIds.has(av.avatar_id)).length,
+          coverageCount: 0,
+          extraCount: extraAvatars.length,
+          unknownCount: 0,
+        };
+      }
+      // 1) 自动补采尚未收录进插件内置静态库的新版本/预告代理人
+      const unknownAvatars = state.avatars.filter((av) => !CATALOG_KNOWN_IDS.has(av.avatar_id));
+      for (const av of unknownAvatars) addIfPresent(av);
+      // 2) 材料家族覆盖：用内置探针补齐基础范围未覆盖的材料家族，避免库存缺项
+      let coverageCount = 0;
+      const covered = new Set();
+      for (const av of targets) {
+        for (const fam of catalogFamiliesOfId(av.avatar_id)) covered.add(fam);
+      }
+      const universe = new Set();
+      for (const aid of Object.keys(CATALOG_FAMILIES || {})) {
+        for (const fam of catalogFamiliesOfId(aid)) universe.add(fam);
+      }
+      while (true) {
+        if (![...universe].some((fam) => !covered.has(fam))) break;
+        let bestId = 0;
+        let bestGain = 0;
+        for (const pid of CATALOG_PROBE_IDS) {
+          if (chosenIds.has(pid) || !byId.has(pid)) continue;
+          const gain = catalogFamiliesOfId(pid).filter((fam) => universe.has(fam) && !covered.has(fam)).length;
+          if (gain > bestGain) {
+            bestGain = gain;
+            bestId = pid;
+          }
+        }
+        if (!bestId) break;
+        if (addIfPresent(byId.get(bestId))) coverageCount += 1;
+        for (const fam of catalogFamiliesOfId(bestId)) covered.add(fam);
+      }
+      // 3) 校验每个已实装特性至少有一位探针具备可用音擎，否则从名单中选取同特性备用角色补齐
+      const coveredWeaponProfs = new Set(
+        targets
+          .filter((av) => av.profession > 0 && !av.is_teaser && resolveProbeWeaponId(av) > 0)
+          .map((av) => av.profession)
+      );
+      const presentProfs = new Set(
+        state.avatars
+          .filter((av) => av.profession > 0 && !av.is_teaser)
+          .map((av) => av.profession)
+      );
+      for (const prof of presentProfs) {
+        if (coveredWeaponProfs.has(prof)) continue;
+        const backup = state.avatars.find(
+          (av) =>
+            av.profession === prof
+            && !av.is_teaser
+            && !chosenIds.has(av.avatar_id)
+            && resolveProbeWeaponId(av) > 0
+        );
+        if (backup) {
+          if (addIfPresent(backup)) coverageCount += 1;
+          coveredWeaponProfs.add(prof);
+        }
+      }
+      return {
+        targets,
+        baseCount,
+        skippedCount: owned.filter((av) => !chosenIds.has(av.avatar_id)).length,
+        coverageCount,
+        extraCount: extraAvatars.length,
+        unknownCount: unknownAvatars.length,
+      };
+    }
+
+    function getTargetAvatars() {
+      return computeTargetPlan().targets;
+    }
+
+    function getPendingTargets() {
+      const targets = getTargetAvatars();
+      if (!state.rosterQuery || state.materialCache.query !== state.rosterQuery) return targets;
+      return targets.filter((avatar) => !state.materialCache.completeIds.has(avatar.avatar_id));
+    }
+
+    function hasCachedInventory() {
+      return Boolean(
+        state.rosterQuery
+        && state.materialCache.query === state.rosterQuery
+        && Object.keys(state.materialCache.inventory).length > 0
+      );
+    }
+
+    function syncProbedIdsFromCache() {
+      state.probedIds.clear();
+      if (!state.rosterQuery || state.materialCache.query !== state.rosterQuery) return;
+      for (const avatar of getTargetAvatars()) {
+        if (state.materialCache.completeIds.has(avatar.avatar_id)) {
+          state.probedIds.add(avatar.avatar_id);
+        }
+      }
+    }
+
+    function prepareSelection() {
+      const owned = getUnlockedAvatars().length;
+      const plan = computeTargetPlan();
+      const targets = plan.targets;
+      state.probeCount = targets.length;
+      syncProbedIdsFromCache();
+      const pendingCount = getPendingTargets().length;
+      const reusedCount = Math.max(0, state.probeCount - pendingCount);
+      state.stage2State = 'pending';
+      if (isCatalogProbeMode()) {
+        const parts = [];
+        if (state.collectScope === 'unmaxed') {
+          parts.push(`未达标 ${plan.baseCount} 位`);
+          if (plan.skippedCount > 0) parts.push(`跳过已达标 ${plan.skippedCount} 位`);
+        } else {
+          parts.push(`全部已拥有 ${plan.baseCount} 位`);
+        }
+        if (plan.coverageCount > 0) parts.push(`补探 ${plan.coverageCount} 位`);
+        if (plan.unknownCount > 0) parts.push(`新角色 ${plan.unknownCount} 位`);
+        if (plan.extraCount > 0) parts.push(`加选 ${plan.extraCount} 位`);
+        const baseText = parts.join(' · ');
+        if (reusedCount > 0 && pendingCount > 0) {
+          state.stage2Detail = `${baseText}（补采 ${pendingCount} 位）`;
+        } else if (reusedCount > 0 && pendingCount === 0 && hasCachedInventory()) {
+          state.stage2Detail = `${baseText}（已缓存，可直接更新）`;
+        } else {
+          state.stage2Detail = `${baseText}（共 ${plan.targets.length} 位）`;
+        }
+      } else if (state.collectScope === 'unmaxed') {
+        const skipHint = plan.skippedCount > 0 ? ` · 跳过已达标 ${plan.skippedCount} 位` : '';
+        if (reusedCount > 0 && pendingCount > 0) {
+          state.stage2Detail = `未达标 ${plan.baseCount} 位 + 加选 ${state.extraIds.size}（补采 ${pendingCount} 位）${skipHint}`;
+        } else if (reusedCount > 0 && pendingCount === 0 && hasCachedInventory()) {
+          state.stage2Detail = `未达标 ${plan.baseCount} 位 + 加选 ${state.extraIds.size}（已缓存，可直接更新）${skipHint}`;
+        } else {
+          state.stage2Detail = `未达标 ${plan.baseCount} 位 + 加选 ${state.extraIds.size} 位${skipHint}`;
+        }
+      } else if (reusedCount > 0 && pendingCount > 0) {
+        state.stage2Detail = `已拥有 ${owned} + 加选 ${state.extraIds.size}（补采 ${pendingCount} 位）`;
+      } else if (reusedCount > 0 && pendingCount === 0 && hasCachedInventory()) {
+        state.stage2Detail = `已拥有 ${owned} + 加选 ${state.extraIds.size}（已缓存，可直接更新）`;
+      } else {
+        state.stage2Detail = `已拥有 ${owned} 位 + 加选 ${state.extraIds.size} 位`;
+      }
+      state.progressPct = 15;
+    }
+
+    function syncExtraTools() {
+      extraTools.hidden = state.filterMode !== 'locked' || !state.rosterQuery;
+      extraCount.textContent = `已加选 ${state.extraIds.size} 位`;
+      extraAll.disabled = state.running || !getVisibleAvatars().length;
+      extraClear.disabled = state.running || !state.extraIds.size;
+      listEl.querySelectorAll('input[data-extra-id]').forEach(input => {
+        input.disabled = state.running;
+        input.checked = state.extraIds.has(Number(input.dataset.extraId));
+      });
+    }
+
+    function selectionChanged() {
+      const saved = saveExtraIds();
+      const hadSnapshot = Boolean(state.lastJson);
+      resetSnapshot({ clearCache: false });
+      prepareSelection();
+      if (hadSnapshot) {
+        renderAvatarList();
+      } else {
+        for (const avatar of state.avatars) {
+          if (!avatar.unlocked) updateCardProbeStateInPlace(avatar.avatar_id);
+        }
+      }
+      syncRelayButtons();
+      const pendingCount = getPendingTargets().length;
+      const message = saved ? '已记住本账号的选择' : '浏览器未能保存选择，本次仍可采集';
+      let next = '请至少选择一位代理人。';
+      if (state.probeCount) {
+        if (pendingCount === 0 && hasCachedInventory()) {
+          next = '已采缓存可复用，点击「更新快照数据」即可导出。';
+        } else if (pendingCount < state.probeCount) {
+          next = `点击「补采新增材料」仅需请求新增的 ${pendingCount} 位。`;
+        } else {
+          next = '确认后点击「开始采集材料」。';
+        }
+      }
+      setStatus(`${message}。${next}`, saved ? 'idle' : 'warn');
+    }
+
+    function setCollectScope(scope) {
+      if (state.running || (scope !== 'all_owned' && scope !== 'unmaxed') || scope === state.collectScope) return;
+      state.collectScope = scope;
+      saveCollectScope();
+      const hadSnapshot = Boolean(state.lastJson);
+      resetSnapshot({ clearCache: false });
+      prepareSelection();
+      if (hadSnapshot || state.avatars.length) renderAvatarList();
+      syncScopeControl();
+      syncRelayButtons();
+      if (state.rosterQuery) {
+        const pendingCount = getPendingTargets().length;
+        const detail = scope === 'unmaxed'
+          ? '只采集未达标代理人，已达标跳过；缺失材料家族自动补探。'
+          : '采集全部已拥有代理人；缺失材料家族自动补探。';
+        const next = state.probeCount
+          ? (pendingCount === 0 && hasCachedInventory()
+              ? '可点击「更新快照数据」复用缓存。'
+              : `点击「开始采集材料」将采集 ${state.probeCount} 位。`)
+          : '当前范围内暂无可采代理人。';
+        setStatus(`采集范围已切换为「${scopeLabel()}」。${detail}${next}`, 'idle');
+      }
     }
 
     function syncPipelineUI() {
@@ -1835,60 +2478,100 @@ SOFTWARE.
         progressWrap.classList.add('show');
         progressBar.style.width = `${Math.max(0, Math.min(100, state.progressPct))}%`;
         pipelinePctEl.textContent = state.progressText || `${state.progressPct}%`;
+        fab.classList.add('is-running');
+        fab.classList.remove('is-ready');
+        if (fabLabelEl) fabLabelEl.textContent = `采集中 ${state.progressText || `${state.progressPct}%`}`;
       } else if (state.lastJson) {
         progressWrap.classList.add('show');
         progressBar.style.width = `${Math.max(0, Math.min(100, state.progressPct))}%`;
-        pipelinePctEl.textContent = state.lastMeta && state.lastMeta.partial ? `${state.progressPct}% · 已停止` : '100% · 已完成';
+        pipelinePctEl.textContent = state.lastMeta && state.lastMeta.partial ? `${state.progressPct}% · 部分完成` : '100% · 已完成';
+        fab.classList.remove('is-running');
+        fab.classList.add('is-ready');
+        if (fabLabelEl) fabLabelEl.textContent = state.copiedOnce ? '快照已复制' : '快照已就绪';
       } else {
         progressWrap.classList.remove('show');
         progressBar.style.width = '0%';
-        pipelinePctEl.textContent = state.stage1State === 'error' || state.stage2State === 'error' ? '异常中断' : '待开始';
+        fab.classList.remove('is-running', 'is-ready');
+        if (fabLabelEl) fabLabelEl.textContent = '采集至 OneDragon';
+        if (state.stage1State === 'error' || state.stage2State === 'error') pipelinePctEl.textContent = '异常中断';
+        else if (state.stage1State === 'stopped' || state.stage2State === 'stopped') pipelinePctEl.textContent = '已停止';
+        else pipelinePctEl.textContent = state.rosterQuery ? '待确认范围' : '待开始';
       }
     }
 
     function syncProbeHeaderBadge() {
-      const unlockedCount = getUnlockedAvatars().length;
+      const total = state.probeCount;
       probeCounterEl.classList.remove('is-probing', 'is-complete');
-      if (state.running && state.stage2State === 'active' && unlockedCount > 0) {
+      if (state.running && state.stage2State === 'active' && total > 0) {
         probeCounterEl.classList.add('is-probing');
-        probeCounterEl.textContent = `采集中 ${state.probedIds.size} / ${unlockedCount}`;
-      } else if (!state.running && state.lastJson && unlockedCount > 0) {
+        probeCounterEl.textContent = `采集中 ${state.probedIds.size} / ${total}`;
+      } else if (!state.running && state.lastJson && total > 0) {
         probeCounterEl.classList.add('is-complete');
-        probeCounterEl.textContent = `已采 ${state.probedIds.size} / ${unlockedCount}`;
+        probeCounterEl.textContent = `已采 ${state.probedIds.size} / ${total}`;
       } else {
-        probeCounterEl.textContent = '只读预览';
+        probeCounterEl.textContent = state.rosterQuery ? `待采集 ${total} 位` : '待采集';
       }
     }
 
     function syncRelayButtons() {
       const hasSnapshot = Boolean(state.lastJson);
+      syncExtraTools();
+      syncScopeControl();
 
       if (state.running) {
         collectBtn.style.display = 'none';
+        rosterBtn.disabled = true;
         stopBtn.style.display = 'flex';
         stopBtn.disabled = state.abortRequested;
         stopSubEl.textContent = state.abortRequested
           ? '正在等待当前请求结束并汇总结果...'
-          : '点击后将结束采集并保留已完成部分';
+          : state.stage1State === 'active' ? '停止读取，不生成快照' : '停止并保留已完成部分';
       } else {
         stopBtn.style.display = 'none';
         collectBtn.style.display = 'flex';
+        rosterBtn.disabled = false;
         collectBtn.disabled = false;
         collectBtn.classList.remove('is-primary', 'is-done');
         if (hasSnapshot) {
           collectBtn.classList.add('is-done');
           collectNumEl.innerHTML = ICONS.stepCheck;
           collectLabelEl.textContent = '重新采集数据';
-          const cnt = getUnlockedAvatars().length;
-          const estSec = cnt > 0 ? Math.max(1, Math.round(cnt * 1.15)) : 0;
-          collectSubEl.textContent = estSec > 0 ? `覆盖 ${cnt} 位已拥有代理人 · 约 ${estSec} 秒` : '重新同步账号练度与背包库存';
+          const estSec = state.probeCount > 0 ? Math.max(1, Math.round(state.probeCount * 1.15)) : 0;
+          collectSubEl.textContent = estSec > 0
+            ? `覆盖采集 ${state.probeCount} 位 · 约 ${estSec} 秒`
+            : '重新同步账号练度与背包库存';
           collectIconEl.innerHTML = ICONS.refresh;
+          rosterLabelEl.textContent = '重新读取名单';
+        } else if (state.rosterQuery) {
+          const pendingCount = getPendingTargets().length;
+          const reusedCount = Math.max(0, state.probeCount - pendingCount);
+          collectBtn.classList.add('is-primary');
+          collectBtn.disabled = !state.probeCount;
+          collectNumEl.textContent = '1';
+          if (!state.probeCount) {
+            collectLabelEl.textContent = '开始采集材料';
+            collectSubEl.textContent = '请先勾选需要采集的代理人';
+          } else if (pendingCount === 0 && hasCachedInventory()) {
+            collectLabelEl.textContent = '更新快照数据';
+            collectSubEl.textContent = `复用已采 ${state.probeCount} 位，无需重新请求`;
+          } else if (reusedCount > 0) {
+            const estSec = Math.max(1, Math.round(pendingCount * 1.15));
+            collectLabelEl.textContent = '补采新增材料';
+            collectSubEl.textContent = `补采 ${pendingCount} 位 · 复用 ${reusedCount} 位 · 约 ${estSec} 秒`;
+          } else {
+            const estSec = Math.max(1, Math.round(state.probeCount * 1.15));
+            collectLabelEl.textContent = '开始采集材料';
+            collectSubEl.textContent = `共 ${state.probeCount} 位 · 约 ${estSec} 秒`;
+          }
+          collectIconEl.innerHTML = ICONS.collect;
+          rosterLabelEl.textContent = '重新读取名单';
         } else {
           collectBtn.classList.add('is-primary');
           collectNumEl.textContent = '1';
           collectLabelEl.textContent = '采集快照数据';
-          collectSubEl.textContent = '自动串联读取练度与全量采集库存';
+          collectSubEl.textContent = '自动读取练度并采集材料';
           collectIconEl.innerHTML = ICONS.collect;
+          rosterLabelEl.textContent = '先读名单 / 加选';
         }
       }
 
@@ -1917,9 +2600,10 @@ SOFTWARE.
       }
 
       downloadBtn.disabled = state.running || !hasSnapshot;
-      downloadLabelEl.textContent = (!state.running && hasSnapshot && state.lastMeta)
-        ? `下载 JSON 文件 (${state.lastMeta.kb} KB)`
-        : '下载 JSON 文件';
+      downloadLabelEl.textContent = '下载 JSON';
+      downloadBtn.title = (!state.running && hasSnapshot && state.lastMeta)
+        ? `导出本地 JSON 文件（${state.lastMeta.kb} KB）`
+        : '导出本地 JSON 文件';
 
       syncPipelineUI();
       syncProbeHeaderBadge();
@@ -1947,7 +2631,9 @@ SOFTWARE.
         statSigEl.innerHTML = `<span class="${bagSigCnt > 0 ? 'od-stat-cyan' : ''}">${ownedSigCnt}</span><span class="od-stat-unit">把</span>`;
         statSigSubEl.textContent = bagSigCnt > 0 ? `含仓库未装备 ${bagSigCnt} 把` : '含仓库未装备记录';
         statUnmaxEl.innerHTML = `<span class="${unmaxCnt > 0 ? 'od-stat-amber' : ''}">${unmaxCnt}</span><span class="od-stat-unit">位</span>`;
-        previewTitleEl.textContent = `代理人练度一览 · 共 ${unlocked.length} 位已拥有`;
+        previewTitleEl.textContent = state.filterMode === 'locked' && !state.running && !state.lastJson
+          ? '可加选未拥有代理人（含预告）'
+          : `代理人练度一览 · 共 ${unlocked.length} 位已拥有`;
       } else {
         statOwnedEl.innerHTML = '<span class="od-stat-muted">--</span>';
         statTotalSubEl.textContent = '等待采集';
@@ -1955,7 +2641,7 @@ SOFTWARE.
         statSigEl.innerHTML = '<span class="od-stat-muted">--</span>';
         statSigSubEl.textContent = '含仓库未装备';
         statUnmaxEl.innerHTML = '<span class="od-stat-muted">--</span>';
-        previewTitleEl.textContent = '代理人练度一览 · 等待采集账号数据';
+        previewTitleEl.textContent = '代理人练度一览 · 等待读取名单';
       }
 
       const labels = state.avatars.length > 0
@@ -2005,6 +2691,10 @@ SOFTWARE.
         }
         return true;
       });
+      if (state.filterMode === 'locked') {
+        const direction = state.lockedSortAsc ? 1 : -1;
+        return filtered.sort((left, right) => direction * (left.avatar_id - right.avatar_id));
+      }
       filtered.sort((a, b) => {
         if (a.unlocked !== b.unlocked) return a.unlocked ? -1 : 1;
         if (a.level !== b.level) return state.sortAsc ? (a.level - b.level) : (b.level - a.level);
@@ -2014,12 +2704,15 @@ SOFTWARE.
       return filtered;
     }
 
-    function buildProbeBadgeHtml(avatarId) {
+    function buildProbeBadgeHtml(avatarId, catalogMode = isCatalogProbeMode()) {
       if (state.probingAvatarId === avatarId) {
         return `<span class="od-badge od-b-probing">${ICONS.spinnerXs}<span>采集中</span></span>`;
       }
       if (state.probedIds.has(avatarId)) {
         return `<span class="od-badge od-b-probed">${ICONS.checkXs}<span>已采</span></span>`;
+      }
+      if (!state.running && state.lastJson && catalogMode && CATALOG_KNOWN_IDS.has(avatarId)) {
+        return '<span class="od-badge od-b-builtin" title="插件内置静态游戏库已覆盖该角色核心映射与推荐目标">内置映射</span>';
       }
       return '';
     }
@@ -2033,8 +2726,13 @@ SOFTWARE.
     }
 
     function renderAvatarList() {
+      const locked = state.filterMode === 'locked';
+      const ascending = locked ? state.lockedSortAsc : state.sortAsc;
+      const sortLabel = `${locked ? '编号' : '等级'}${ascending ? '升序' : '降序'}`;
+      sortBtn.innerHTML = `${ascending ? ICONS.sortAsc : ICONS.sortDesc}<span>${sortLabel}</span>`;
       updateSummaryAndCounts();
       syncProbeHeaderBadge();
+      syncExtraTools();
       const visible = getVisibleAvatars();
       listEl.innerHTML = '';
 
@@ -2042,8 +2740,8 @@ SOFTWARE.
         listEl.innerHTML = `
           <div class="od-empty-state">
             <span class="od-empty-icon">${ICONS.database}</span>
-            <div class="od-empty-title">尚未采集代理人数据</div>
-            <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」，自动读取全部代理人练度、专属音擎与背包库存；完成后点击步骤 2「复制快照 JSON」。</div>
+            <div class="od-empty-title">${state.running ? '正在读取代理人名单…' : '尚未采集代理人数据'}</div>
+            <div class="od-empty-sub">点击左侧步骤 1「采集快照数据」直接采集，或点击「先读名单 / 加选未拥有」勾选未拥有及预告代理人后再采集。</div>
           </div>
         `;
         return;
@@ -2053,6 +2751,7 @@ SOFTWARE.
         return;
       }
 
+      const catalogMode = isCatalogProbeMode();
       const frag = document.createDocumentFragment();
       for (const av of visible) {
         const card = document.createElement('div');
@@ -2075,6 +2774,12 @@ SOFTWARE.
 
         const rankCls = av.rank >= 6 ? 'od-b-rank-max' : 'od-b-rank';
         const rankHtml = av.unlocked ? `<span class="od-badge ${rankCls}">${av.rank}影</span>` : '';
+        let recBadgeHtml = '';
+        if (av.recommended_skills && Object.keys(av.recommended_skills).length > 0) {
+          const recParts = NORMAL_SKILL_ITEMS.map((item) => `${item.short}${av.recommended_skills[item.type] || 1}`);
+          const recTitle = `${av.recommended_plan_name || '官网推荐方案'}：${recParts.join(' / ')}`;
+          recBadgeHtml = `<span class="od-badge od-b-rec" title="${escapeHtml(recTitle)}">官网推荐</span>`;
+        }
 
         const cap = avatarCapFromPromotes(av.promotes);
         let lvHtml = '';
@@ -2138,22 +2843,32 @@ SOFTWARE.
             </div>
           `;
         } else {
+          const lockedHint = catalogMode
+            ? (CATALOG_KNOWN_IDS.has(av.avatar_id)
+                ? '内置静态库已覆盖核心映射与官网推荐，勾选可实采最新数据'
+                : '未收录的新版本代理人，采集时将自动补采映射与推荐方案')
+            : '勾选后采集核心材料与库存，不会自动加入培养计划';
           wpHtml = `
             <div class="od-wp-line">
-              <span class="od-wp-extra">${av.is_teaser ? '预告代理人，尚未开放当前账号练度记录' : '尚未获取该代理人，全量采集仅覆盖已拥有代理人'}</span>
+              <span class="od-wp-extra">${lockedHint}</span>
             </div>
           `;
         }
 
-        const probeBadgeHtml = buildProbeBadgeHtml(av.avatar_id);
+        const probeBadgeHtml = buildProbeBadgeHtml(av.avatar_id, catalogMode);
 
         card.innerHTML = `
           <div class="od-av-row1">
             <div class="od-av-ident">
+              ${av.unlocked ? '' : `<label class="od-extra-choice">
+                <input type="checkbox" data-extra-id="${av.avatar_id}" aria-label="采集${escapeHtml(av.name)}"
+                  ${state.extraIds.has(av.avatar_id) ? 'checked' : ''} ${state.running ? 'disabled' : ''}>采集
+              </label>`}
               <span class="od-badge ${rarityCls}">${escapeHtml(av.rarity || '?')}</span>
               <span class="od-av-name">${escapeHtml(av.name)}</span>
               ${metaHtml}
               ${rankHtml}
+              ${recBadgeHtml}
             </div>
             <div class="od-av-right">
               <span class="od-probe-slot">${probeBadgeHtml}</span>
@@ -2173,8 +2888,16 @@ SOFTWARE.
 
     // ─── 事件绑定 ──────────────────────────────────────────
 
+    syncScopeControl();
     fab.addEventListener('click', () => panel.classList.toggle('open'));
     panel.querySelector('#od-close-btn').addEventListener('click', () => panel.classList.remove('open'));
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && panel.classList.contains('open')) {
+          panel.classList.remove('open');
+        }
+      });
+    }
 
     searchEl.addEventListener('input', () => {
       searchClearBtn.classList.toggle('show', Boolean(searchEl.value));
@@ -2187,18 +2910,50 @@ SOFTWARE.
       searchEl.focus();
     });
 
-    filterPillsEl.addEventListener('click', (e) => {
+    filterPillsEl.addEventListener('click', async (e) => {
       const btn = e.target.closest('.od-pill');
       if (!btn || !btn.dataset.filter) return;
       state.filterMode = btn.dataset.filter;
+      listEl.scrollTop = 0;
       renderAvatarList();
+      if (state.filterMode === 'locked' && !state.rosterQuery && state.stage1State !== 'error') {
+        await runWorkflow('roster');
+      }
+    });
+
+    listEl.addEventListener('change', event => {
+      const input = event.target;
+      if (state.running || !input.dataset.extraId) return;
+      const id = Number(input.dataset.extraId);
+      if (input.checked) state.extraIds.add(id);
+      else state.extraIds.delete(id);
+      selectionChanged();
+    });
+
+    extraAll.addEventListener('click', () => {
+      if (state.running || state.filterMode !== 'locked') return;
+      const previousSize = state.extraIds.size;
+      for (const avatar of getVisibleAvatars()) state.extraIds.add(avatar.avatar_id);
+      if (previousSize !== state.extraIds.size) selectionChanged();
+    });
+
+    extraClear.addEventListener('click', () => {
+      if (state.running || !state.extraIds.size) return;
+      state.extraIds.clear();
+      selectionChanged();
+    });
+
+    scopeGroupEl.addEventListener('click', (event) => {
+      const target = event && event.target;
+      const btn = target && typeof target.closest === 'function' ? target.closest('.od-scope-btn') : null;
+      if (!btn || !btn.dataset.scope || state.running) return;
+      setCollectScope(btn.dataset.scope);
     });
 
     sortBtn.addEventListener('click', () => {
-      state.sortAsc = !state.sortAsc;
-      sortBtn.innerHTML = state.sortAsc
-        ? `${ICONS.sortAsc}<span>等级升序</span>`
-        : `${ICONS.sortDesc}<span>等级降序</span>`;
+      if (state.filterMode === 'locked') state.lockedSortAsc = !state.lockedSortAsc;
+      else state.sortAsc = !state.sortAsc;
+      listEl.scrollTop = 0;
       renderAvatarList();
     });
 
@@ -2209,46 +2964,107 @@ SOFTWARE.
       setStatus('正在停止采集，等待当前请求完成后汇总已采集结果...', 'working');
     });
 
-    // ─── 按钮 1：自动串联阶段 1（读取）→ 阶段 2（全量采集） ───
-
-    collectBtn.addEventListener('click', async () => {
+    async function runWorkflow(mode = 'auto') {
       if (state.running) return;
-      const useCapturedCache = !state.hasReadOnce;
+      const shouldCollectOnly = mode === 'collect' || (mode === 'auto' && Boolean(state.rosterQuery && !state.lastJson));
+      const shouldReadOnly = mode === 'roster';
       state.running = true;
       state.abortRequested = false;
-      state.copiedOnce = false;
-      state.lastJson = '';
-      state.lastMeta = null;
-      state.probingAvatarId = 0;
+      resetSnapshot({ clearCache: !shouldCollectOnly });
+      try {
+        if (shouldCollectOnly) {
+          await collectMaterials();
+        } else if (shouldReadOnly) {
+          await readRoster({ switchToLocked: true });
+        } else {
+          const rosterRes = await readRoster({ switchToLocked: false });
+          if (!state.abortRequested && state.rosterQuery && !(rosterRes && rosterRes.roleSwitched)) {
+            if (state.probeCount === 0) {
+              const hasLocked = state.avatars.some((avatar) => !avatar.unlocked);
+              if (hasLocked) state.filterMode = 'locked';
+              setStatus('暂无已拥有的代理人，请在「未拥有」中勾选需要采集的代理人。', 'warn');
+            } else {
+              renderAvatarList();
+              await collectMaterials();
+            }
+          }
+        }
+      } catch (err) {
+        const reading = state.stage1State === 'active';
+        if (reading) {
+          state.stage1State = 'error';
+          state.stage1Detail = '读取失败';
+        } else {
+          state.stage2State = 'error';
+          state.stage2Detail = '采集异常中断';
+        }
+        setStatus(`${reading ? '读取' : '采集'}失败：${err.message || err}`, 'error');
+      } finally {
+        state.running = false;
+        state.abortRequested = false;
+        syncRelayButtons();
+        renderAvatarList();
+      }
+    }
+
+    collectBtn.addEventListener('click', () => runWorkflow('auto'));
+    rosterBtn.addEventListener('click', () => runWorkflow('roster'));
+
+    async function readRoster({ switchToLocked = true, _retryDepth = 0 } = {}) {
+      state.rosterQuery = '';
+      state.avatars = [];
+      state.weapons = [];
+      state.weaponMap.clear();
+      state.materialCache = createMaterialCache();
       state.probedIds.clear();
+      state.probeCount = 0;
+      rolePill.textContent = '正在读取账号';
+      rolePill.classList.remove('is-ready');
       state.stage1State = 'active';
       state.stage1Detail = '正在识别账号并读取代理人列表...';
       state.stage2State = 'pending';
-      state.stage2Detail = '读取完成后自动衔接执行';
+      state.stage2Detail = switchToLocked ? '确认采集范围后开始' : '读取完成后自动衔接执行';
       state.progressPct = 4;
       state.progressText = '阶段 1/2';
       syncRelayButtons();
+      renderAvatarList();
+
+      const handleStage1RoleSwitch = async () => {
+        if (_retryDepth < 2) {
+          await readRoster({ switchToLocked: true, _retryDepth: _retryDepth + 1 });
+          if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+          return { roleSwitched: true };
+        }
+        state.rosterQuery = '';
+        state.avatars = [];
+        state.weapons = [];
+        state.weaponMap.clear();
+        state.stage1State = 'stopped';
+        state.stage1Detail = '账号频繁变更，已停止';
+        setStatus('账号或区服频繁变更，已停止读取，请确认当前账号后重试。', 'warn');
+        return { roleSwitched: true };
+      };
 
       try {
         // ── 阶段 1：读取账号、代理人练度与音擎仓库 ──
         setStatus('阶段 1：正在识别绝区零账号并读取全量代理人列表...', 'working');
         const role = await resolveRole();
-        function checkRole() {
-          if (captured.changedAccount || (captured.uid && String(role.uid) !== String(captured.uid)) ||
-              (captured.region && role.region !== captured.region)) {
-            throw Error('养成页账号信息不一致，请刷新并核对当前账号。');
+        const q = roleQuery(role);
+        const cachedData = entry => !state.hasReadOnce && entry && roleQuery(entry) === q && entry.data;
+        if (state.abortRequested) return { roleSwitched: false };
+        let basicEntries;
+        try {
+          basicEntries = await readBasicEntries(q, cachedData(captured.basicList));
+        } catch (err) {
+          if (!state.abortRequested && roleQuery(await resolveRole()) !== q) {
+            return await handleStage1RoleSwitch();
           }
+          throw err;
         }
-        checkRole();
-        const gearLabel = panel.querySelector('#od-gear-summary');
-        gearLabel.textContent = '正在采集驱动盘，稍后显示覆盖人数。';
-        state.role = role;
-        const q = `uid=${encodeURIComponent(role.uid)}&region=${encodeURIComponent(role.region)}`;
-
-        const basicData = (useCapturedCache && captured.basicList) || await apiRequest(
-          `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/avatar_basic_list?${q}`
-        );
-        const basicEntries = (basicData && basicData.list) || [];
+        if (state.abortRequested) return { roleSwitched: false };
+        if (roleQuery(await resolveRole()) !== q) {
+          return await handleStage1RoleSwitch();
+        }
         const unlockedIds = basicEntries
           .filter((e) => e.unlocked && e.avatar && e.avatar.id)
           .map((e) => Number(e.avatar.id));
@@ -2256,6 +3072,9 @@ SOFTWARE.
         const detailMap = new Map();
         for (let i = 0; i < unlockedIds.length; i += 10) {
           if (state.abortRequested) break;
+          if (roleQuery(await resolveRole()) !== q) {
+            return await handleStage1RoleSwitch();
+          }
           const chunk = unlockedIds.slice(i, i + 10);
           const doneNum = Math.min(i + chunk.length, unlockedIds.length);
           state.stage1Detail = `正在读取代理人详细练度 (${doneNum}/${unlockedIds.length})`;
@@ -2264,18 +3083,30 @@ SOFTWARE.
           syncPipelineUI();
           setStatus(`阶段 1：正在读取已拥有代理人详细练度 (${doneNum} / ${unlockedIds.length})...`, 'working');
 
-          const detData = await apiRequest(
-            `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/batch_avatar_detail_v2?${q}`,
-            'POST',
-            {
-              avatar_list: chunk.map((id) => ({
-                avatar_id: id,
-                is_teaser: false,
-                teaser_need_weapon: false,
-                teaser_sp_skill: false,
-              })),
+          let detData;
+          try {
+            detData = await apiRequest(
+              `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/batch_avatar_detail_v2?${q}`,
+              'POST',
+              {
+                avatar_list: chunk.map((id) => ({
+                  avatar_id: id,
+                  is_teaser: false,
+                  teaser_need_weapon: false,
+                  teaser_sp_skill: false,
+                })),
+              }
+            );
+          } catch (err) {
+            if (!state.abortRequested && roleQuery(await resolveRole()) !== q) {
+              return await handleStage1RoleSwitch();
             }
-          );
+            throw err;
+          }
+          if (state.abortRequested) break;
+          if (roleQuery(await resolveRole()) !== q) {
+            return await handleStage1RoleSwitch();
+          }
           for (const item of (detData && detData.list) || []) {
             if (item && item.avatar && item.avatar.id) {
               detailMap.set(Number(item.avatar.id), item);
@@ -2284,13 +3115,9 @@ SOFTWARE.
           if (i + 10 < unlockedIds.length && !state.abortRequested) await sleep(350);
         }
 
-        if (state.abortRequested) {
-          state.stage1State = 'stopped';
-          state.stage1Detail = '已在读取阶段停止';
-          state.stage2State = 'pending';
-          state.stage2Detail = '未开始采集';
-          setStatus('已停止采集，未生成快照。', 'warn');
-          return;
+        if (state.abortRequested) return { roleSwitched: false };
+        if (roleQuery(await resolveRole()) !== q) {
+          return await handleStage1RoleSwitch();
         }
 
         state.stage1Detail = '正在读取音擎目录与仓库记录...';
@@ -2298,17 +3125,26 @@ SOFTWARE.
         syncPipelineUI();
         setStatus('阶段 1：正在读取音擎目录与仓库持有记录...', 'working');
 
-        const itemData = (useCapturedCache && captured.itemList) || await apiRequest(
-          `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/item_list?avatar_id=1011&${q}`
-        );
+        let itemData;
+        try {
+          itemData = cachedData(captured.itemList) || await apiRequest(
+            `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/item_list?avatar_id=1011&${q}`
+          );
+        } catch (err) {
+          if (!state.abortRequested && roleQuery(await resolveRole()) !== q) {
+            return await handleStage1RoleSwitch();
+          }
+          throw err;
+        }
+        if (state.abortRequested) return { roleSwitched: false };
+        if (roleQuery(await resolveRole()) !== q) {
+          return await handleStage1RoleSwitch();
+        }
 
         const avatars = [];
         for (const entry of basicEntries) {
-          const baseAv = entry.avatar || {};
-          const aid = Number(baseAv.id || 0);
-          if (!aid) continue;
-          const det = detailMap.get(aid);
-          const av = (det && det.avatar) || baseAv;
+          const det = detailMap.get(Number(entry.avatar.id));
+          const av = det?.avatar || entry.avatar;
           const skills = {};
           for (const sk of av.skills || []) {
             if (sk.skill_type !== undefined && sk.level !== undefined) {
@@ -2316,20 +3152,20 @@ SOFTWARE.
             }
           }
           const wp = det && det.weapon;
+          const rec = extractRecommendedPlan(det);
+          const summary = avatarSummary(entry, det);
+          // 仅导出已解锁、非预告代理人的实装驱动盘；未采集（undefined）省略字段，确认空盘保留 []
+          const driveDiscs = summary.unlocked && !summary.is_teaser ? readDriveDiscs(det?.equip) : undefined;
           avatars.push({
-            avatar_id: aid,
-            name: String(av.name_mi18n || baseAv.name_mi18n || `#${aid}`),
-            full_name: String(av.full_name_mi18n || baseAv.full_name_mi18n || ''),
-            rarity: String(av.rarity || baseAv.rarity || ''),
-            element_type: Number(av.element_type || baseAv.element_type || 0),
-            profession: Number(av.avatar_profession || baseAv.avatar_profession || 0),
-            unlocked: Boolean(entry.unlocked),
-            is_teaser: Boolean(entry.is_teaser),
-            level: Number(av.level || 0),
-            promotes: Number(av.promotes || 1),
-            rank: Number(av.rank || 0),
+            ...summary,
             skills,
-            signature_weapon_id: Number(av.signature_weapon_id || baseAv.signature_weapon_id || 0),
+            ...(driveDiscs !== undefined ? { drive_discs: driveDiscs } : {}),
+            ...(Object.keys(rec.recommended_skills).length > 0
+              ? {
+                  recommended_skills: rec.recommended_skills,
+                  recommended_plan_name: rec.recommended_plan_name,
+                }
+              : {}),
             equipped_weapon: wp && wp.id
               ? {
                   weapon_id: Number(wp.id),
@@ -2357,30 +3193,157 @@ SOFTWARE.
         state.weaponMap = new Map(state.weapons.map((w) => [w.weapon_id, w]));
         state.hasReadOnce = true;
 
-        const targets = getUnlockedAvatars();
+        const locked = avatars.filter(avatar => !avatar.unlocked);
+        restoreExtraIds(role, locked);
+        state.rosterQuery = q;
+        if (switchToLocked) {
+          state.filterMode = locked.length ? 'locked' : 'unlocked';
+        } else if (state.filterMode === 'locked' && !locked.length) {
+          state.filterMode = 'unlocked';
+        }
+        searchEl.value = '';
+        searchClearBtn.classList.remove('show');
+        listEl.scrollTop = 0;
         const roleName = role.nickname || `UID ${role.uid.slice(-4)}`;
         rolePill.textContent = role.level ? `${roleName} · Lv.${role.level}` : roleName;
         rolePill.classList.add('is-ready');
 
         state.stage1State = 'done';
-        state.stage1Detail = `已读取 ${targets.length} 位代理人 · ${state.weapons.length} 条音擎`;
-        renderAvatarList();
+        state.stage1Detail = `已拥有 ${unlockedIds.length} 位 · 未拥有 ${locked.length} 位`;
+        prepareSelection();
+        if (switchToLocked) {
+          const hint = state.extraIds.size
+            ? `已恢复上次加选的 ${state.extraIds.size} 位代理人。`
+            : locked.length ? '可在「未拥有」中加选，留空则只采集已拥有。' : '已拥有全部代理人。';
+          setStatus(`${hint}确认后点击「开始采集材料」。`);
+        }
+        return { roleSwitched: false };
+      } finally {
+        if (!state.rosterQuery) rolePill.textContent = '未读取账号';
+        if (state.abortRequested) {
+          state.stage1State = 'stopped';
+          state.stage1Detail = '读取已停止';
+          setStatus('已停止读取，未生成快照。', 'warn');
+        }
+      }
+    }
+
+    async function collectMaterials() {
+      try {
+        state.stage2State = 'active';
+        state.stage2Detail = '正在核对账号与区服...';
+        state.progressPct = 15;
+        state.progressText = '阶段 2/2';
+        syncRelayButtons();
+        setStatus('正在核对账号与区服...', 'working');
+        const role = await resolveRole();
+        const q = roleQuery(role);
+        if (q !== state.rosterQuery) {
+          await readRoster({ switchToLocked: true });
+          if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+          return;
+        }
+        const targets = getTargetAvatars();
+        const issues = [];
 
         if (targets.length === 0) {
           state.stage2State = 'error';
-          state.stage2Detail = '当前账号无可采集的已拥有代理人';
-          setStatus('读取完成，但当前账号暂无已拥有代理人可供采集。', 'error');
+          state.stage2Detail = '暂无可采集的代理人';
+          setStatus('暂无已拥有的代理人，请在「未拥有」中勾选需要采集的代理人。', 'warn');
           return;
         }
 
-        // ── 阶段 2：全量采集核心材料映射与真实背包库存 ──
-        state.stage2State = 'active';
-        const inventory = {};
-        const itemNames = {};
-        const inventoryByName = {};
-        const avatarMaterials = {};
-        const completedTargets = [];
+        if (state.materialCache.query !== q) {
+          state.materialCache = createMaterialCache();
+          state.materialCache.query = q;
+        }
+        const cache = state.materialCache;
+        syncProbedIdsFromCache();
 
+        const catalogMode = isCatalogProbeMode();
+        const pendingTargets = targets.filter((av) => !cache.completeIds.has(av.avatar_id));
+        const reusedCount = targets.length - pendingTargets.length;
+
+        // 为未收录的新角色或手动加选的未拥有/预告角色按批补读官网推荐技能方案（每 10 位仅 1 次批量请求；普通非零 retcode 不阻塞主采集，致命错误/429/风控立即中止阶段 2）
+        const pendingExtraDetails = targets.filter(
+          (av) =>
+            !av.unlocked
+            && !cache.extraDetailFetchedIds.has(av.avatar_id)
+            && (!catalogMode || !CATALOG_KNOWN_IDS.has(av.avatar_id) || state.extraIds.has(av.avatar_id))
+        );
+        let fatalStage2Error = null;
+        let consecutiveFailures = 0;
+
+        for (let i = 0; i < pendingExtraDetails.length && !state.abortRequested; i += 10) {
+          const roleBefore = await resolveRole();
+          if (roleQuery(roleBefore) !== state.rosterQuery) {
+            await readRoster({ switchToLocked: true });
+            if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+            return;
+          }
+          const chunk = pendingExtraDetails.slice(i, i + 10);
+          let detData = null;
+          let extraBatchErr = null;
+          try {
+            detData = await apiRequest(
+              `https://${API_HOST_LIST}/event/nap_cultivate_tool/user/batch_avatar_detail_v2?${q}`,
+              'POST',
+              {
+                avatar_list: chunk.map((av) => ({
+                  avatar_id: av.avatar_id,
+                  is_teaser: Boolean(av.is_teaser),
+                  teaser_need_weapon: false,
+                  teaser_sp_skill: false,
+                })),
+              }
+            );
+          } catch (err) {
+            extraBatchErr = err || new Error('补读推荐方案接口异常');
+          }
+          const roleAfter = await resolveRole();
+          if (roleQuery(roleAfter) !== state.rosterQuery) {
+            await readRoster({ switchToLocked: true });
+            if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+            return;
+          }
+          if (extraBatchErr) {
+            if (!extraBatchErr.retcode) {
+              fatalStage2Error = extraBatchErr;
+              issues.push(`补读推荐方案失败：${extraBatchErr.message || '接口异常'}`);
+              break;
+            }
+            consecutiveFailures += 1;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+              fatalStage2Error = new Error(`连续 ${consecutiveFailures} 次接口异常，已中止后续请求以规避风控`);
+              issues.push(fatalStage2Error.message);
+              break;
+            }
+            continue;
+          }
+          consecutiveFailures = 0;
+          if (detData) {
+            const detById = new Map();
+            for (const item of detData.list || []) {
+              if (item && item.avatar && item.avatar.id) {
+                detById.set(Number(item.avatar.id), item);
+              }
+            }
+            for (const av of chunk) {
+              if (!detById.has(av.avatar_id)) continue;
+              cache.extraDetailFetchedIds.add(av.avatar_id);
+              const detItem = detById.get(av.avatar_id);
+              if (detItem && detItem.avatar && detItem.avatar.signature_weapon_id && !av.signature_weapon_id) {
+                av.signature_weapon_id = Number(detItem.avatar.signature_weapon_id);
+              }
+              const rec = extractRecommendedPlan(detItem);
+              if (Object.keys(rec.recommended_skills).length > 0) {
+                av.recommended_skills = rec.recommended_skills;
+                av.recommended_plan_name = rec.recommended_plan_name;
+              }
+            }
+          }
+          if (i + 10 < pendingExtraDetails.length && !state.abortRequested) await sleep(350);
+        }
         const builtinNames = {
           '10': '丁尼',
           '300001': '见习调查员记录',
@@ -2392,27 +3355,35 @@ SOFTWARE.
           '100941': '「仓鼠笼」访问器',
         };
 
-        for (let i = 0; i < targets.length; i++) {
+        for (let i = 0; i < pendingTargets.length && !fatalStage2Error; i++) {
+          if (i > 0 && !state.abortRequested) await sleep(850 + Math.floor(Math.random() * 350));
           if (state.abortRequested) break;
-          const av = targets[i];
+          const roleBeforeCalc = await resolveRole();
+          if (roleQuery(roleBeforeCalc) !== state.rosterQuery) {
+            state.probingAvatarId = 0;
+            await readRoster({ switchToLocked: true });
+            if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+            return;
+          }
+          const av = pendingTargets[i];
           const prevProbing = state.probingAvatarId;
           state.probingAvatarId = av.avatar_id;
           if (prevProbing) updateCardProbeStateInPlace(prevProbing);
           updateCardProbeStateInPlace(av.avatar_id);
 
-          const pct = Math.min(99, 15 + Math.round(((i + 0.5) / targets.length) * 84));
+          const doneSoFar = reusedCount + i;
+          const pct = Math.min(99, 15 + Math.round(((doneSoFar + 0.5) / targets.length) * 84));
           state.progressPct = pct;
           state.progressText = `${pct}%`;
-          state.stage2Detail = `正在采集 ${i + 1} / ${targets.length} · ${av.name}`;
+          state.stage2Detail = `正在采集 ${doneSoFar + 1} / ${targets.length} · ${av.name}`;
           syncPipelineUI();
           syncProbeHeaderBadge();
-          setStatus(`阶段 2：正在采集 ${i + 1} / ${targets.length} · ${av.name}（${av.rarity} 级 · Lv.${av.level}）的核心材料映射与背包库存...`, 'working');
+          const level = av.unlocked ? `Lv.${av.level}` : (av.is_teaser ? '预告' : '未拥有');
+          setStatus(`阶段 2：正在采集 ${doneSoFar + 1} / ${targets.length} · ${av.name}（${av.rarity} 级 · ${level}）的核心材料映射与背包库存...`, 'working');
 
-          // 探针音擎优先选用专属音擎，确保三阶音擎组件库存与代理人特性对齐
-          const wpId = av.signature_weapon_id
-            || (av.equipped_weapon && av.equipped_weapon.weapon_id)
-            || (state.weapons.find((w) => w.profession === av.profession) || {}).weapon_id
-            || 0;
+          // 探针音擎优先选用专属音擎，确保三阶音擎组件库存与代理人特性对齐；严格排除预告角色
+          const wpId = resolveProbeWeaponId(av);
+          const isTeaser = Boolean(av.is_teaser);
 
           const payload = {
             avatar_id: av.avatar_id,
@@ -2422,7 +3393,8 @@ SOFTWARE.
             skills: [0, 1, 2, 3, 6].map((st) => ({ skill_type: st, init_level: 1, level: 12 }))
               .concat([{ skill_type: 5, init_level: 1, level: 7 }]),
           };
-          if (wpId) {
+          if (isTeaser) payload.is_teaser = true;
+          if (wpId && !isTeaser && (av.unlocked || av.signature_weapon_id || catalogMode)) {
             payload.weapon_info = {
               weapon_id: wpId,
               weapon_init_level: 0,
@@ -2431,32 +3403,64 @@ SOFTWARE.
             };
           }
 
-          const calcData = await apiRequest(
-            `https://${API_HOST_CALC}/event/nap_cultivate_tool/user/avatar_calc?${q}`,
-            'POST',
-            payload,
-            true
-          );
+          let calcData = null;
+          let calcErr = null;
+          try {
+            calcData = await apiRequest(
+              `https://${API_HOST_CALC}/event/nap_cultivate_tool/user/avatar_calc?${q}`,
+              'POST',
+              payload,
+              true
+            );
+          } catch (error) {
+            calcErr = error || new Error('接口异常');
+          }
+
+          const roleAfterCalc = await resolveRole();
+          if (roleQuery(roleAfterCalc) !== state.rosterQuery) {
+            state.probingAvatarId = 0;
+            await readRoster({ switchToLocked: true });
+            if (state.rosterQuery) setStatus('账号或区服已变更，已更新名单。请重新确认采集范围。', 'warn');
+            return;
+          }
+
+          if (calcErr) {
+            state.probingAvatarId = 0;
+            updateCardProbeStateInPlace(av.avatar_id);
+            issues.push(`${av.name} 采集失败：${calcErr.message}`);
+            if (!calcErr.retcode) break;
+            consecutiveFailures += 1;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+              issues.push(`连续 ${consecutiveFailures} 次接口异常，已中止后续请求以规避风控`);
+              break;
+            }
+            continue;
+          }
+          consecutiveFailures = 0;
+
+          if (payload.weapon_info && av.profession > 0) {
+            cache.probedWeaponProfessions.add(av.profession);
+          }
 
           const owns = (calcData && calcData.user_owns_materials) || {};
           for (const [k, v] of Object.entries(owns)) {
-            inventory[String(k)] = Number(v || 0);
+            cache.inventory[String(k)] = Number(v || 0);
           }
           for (const listKey of ['avatar_consume', 'skill_consume', 'weapon_consume', 'need_get']) {
             for (const m of (calcData && calcData[listKey]) || []) {
               if (m && m.id && m.name) {
                 const sid = String(m.id);
                 const cleanName = String(m.name).trim().replace(/:/g, '：');
-                itemNames[sid] = cleanName;
-                if (sid in inventory) {
-                  inventoryByName[cleanName] = inventory[sid];
+                cache.itemNames[sid] = cleanName;
+                if (sid in cache.inventory) {
+                  cache.inventoryByName[cleanName] = cache.inventory[sid];
                 }
               }
             }
           }
           for (const [sid, bname] of Object.entries(builtinNames)) {
-            if (!itemNames[sid]) itemNames[sid] = bname;
-            if (sid in inventory) inventoryByName[bname] = inventory[sid];
+            if (!cache.itemNames[sid]) cache.itemNames[sid] = bname;
+            if (sid in cache.inventory) cache.inventoryByName[bname] = cache.inventory[sid];
           }
 
           // 官方 user_owns_materials 仅返回高阶经验记录，利用探针 consume - need_get 反推含低阶记录的高阶等效库存
@@ -2472,40 +3476,64 @@ SOFTWARE.
               .reduce((acc, m) => acc + Number(m.cnt || 0), 0);
             if (consumed > 0 && needGetMap.has(expId)) {
               const effectiveOwned = Math.max(0, consumed - needGetMap.get(expId));
-              if (effectiveOwned > (inventory[expId] || 0)) {
-                inventory[expId] = effectiveOwned;
-                inventoryByName[expName] = effectiveOwned;
+              if (effectiveOwned > (cache.inventory[expId] || 0)) {
+                cache.inventory[expId] = effectiveOwned;
+                cache.inventoryByName[expName] = effectiveOwned;
               }
             }
           }
 
-          avatarMaterials[String(av.avatar_id)] = classifyCoreMaterials(calcData && calcData.skill_consume);
-          completedTargets.push(av);
-          state.probedIds.add(av.avatar_id);
+          const mapping = classifyCoreMaterials(calcData && calcData.skill_consume);
+          if (mapping.expert_name || mapping.weekly_name) cache.avatarMaterials[String(av.avatar_id)] = mapping;
+          if (mapping.expert_name && mapping.weekly_name) {
+            cache.completeIds.add(av.avatar_id);
+            state.probedIds.add(av.avatar_id);
+          } else {
+            issues.push(`${av.name} 核心材料不完整`);
+          }
           state.probingAvatarId = 0;
           updateCardProbeStateInPlace(av.avatar_id);
 
-          const donePct = Math.min(100, 15 + Math.round(((i + 1) / targets.length) * 85));
+          const donePct = Math.min(100, 15 + Math.round(((doneSoFar + 1) / targets.length) * 85));
           state.progressPct = donePct;
           state.progressText = `${donePct}%`;
           syncPipelineUI();
           syncProbeHeaderBadge();
+        }
 
-          if (i + 1 < targets.length && !state.abortRequested) {
-            await sleep(850 + Math.floor(Math.random() * 350));
+        const targetIdSet = new Set(targets.map((av) => av.avatar_id));
+        const avatarMaterials = {};
+        for (const [aidStr, mapping] of Object.entries(cache.avatarMaterials)) {
+          if (targetIdSet.has(Number(aidStr))) {
+            avatarMaterials[aidStr] = mapping;
+          }
+        }
+        const completedTargets = targets.filter((av) => cache.completeIds.has(av.avatar_id));
+        const inventory = { ...cache.inventory };
+        const inventoryByName = { ...cache.inventoryByName };
+        const itemNames = { ...cache.itemNames };
+        syncProbedIdsFromCache();
+
+        if (catalogMode && !fatalStage2Error && !state.abortRequested && completedTargets.length === targets.length) {
+          const requiredProfs = new Set(
+            state.avatars
+              .filter((av) => av.profession > 0 && !av.is_teaser)
+              .map((av) => av.profession)
+          );
+          const missingWeaponProfs = [...requiredProfs].filter((p) => !cache.probedWeaponProfessions.has(p));
+          if (missingWeaponProfs.length > 0) {
+            const profNames = missingWeaponProfs.map((p) => PROFESSION_LABELS[p] || `特性#${p}`).join('、');
+            issues.push(`缺少「${profNames}」音擎探针，对应音擎组件库存可能不完整`);
           }
         }
 
-        if (state.probingAvatarId) {
-          const prev = state.probingAvatarId;
-          state.probingAvatarId = 0;
-          updateCardProbeStateInPlace(prev);
-        }
-
-        if (completedTargets.length === 0) {
-          state.stage2State = 'stopped';
-          state.stage2Detail = '已停止采集，未生成快照';
-          setStatus('已停止采集，未生成快照。', 'warn');
+        if (completedTargets.length === 0 && !Object.keys(inventory).length) {
+          state.stage2State = state.abortRequested ? 'stopped' : 'error';
+          state.stage2Detail = '未生成快照';
+          setStatus(
+            issues.slice(-2).join('；') || '已停止采集，未生成快照。',
+            state.abortRequested ? 'warn' : 'error'
+          );
           return;
         }
 
@@ -2522,7 +3550,11 @@ SOFTWARE.
             nickname: role.nickname,
             level: role.level,
           },
-          selected_avatar_ids: completedTargets.map((a) => a.avatar_id),
+          selected_avatar_ids: catalogMode
+            ? getUnlockedAvatars()
+                .filter((avatar) => CATALOG_KNOWN_IDS.has(avatar.avatar_id) || cache.completeIds.has(avatar.avatar_id))
+                .map((avatar) => avatar.avatar_id)
+            : completedTargets.filter((avatar) => avatar.unlocked).map((avatar) => avatar.avatar_id),
           avatars: state.avatars,
           weapons: state.weapons,
           inventory,
@@ -2531,11 +3563,9 @@ SOFTWARE.
           avatar_materials: avatarMaterials,
         };
 
-        checkRole();
-        gearLabel.textContent = attachDiscs(snapshot, detailMap);
         const jsonText = JSON.stringify(snapshot);
         const kb = (jsonText.length / 1024).toFixed(1);
-        const partial = Boolean(state.abortRequested && completedTargets.length < targets.length);
+        const partial = issues.length > 0 || completedTargets.length < targets.length;
         state.lastJson = jsonText;
         state.lastMeta = {
           kb,
@@ -2544,47 +3574,35 @@ SOFTWARE.
           mapped: completedTargets.length,
           partial,
         };
-        // 快照只保留在脚本内部，复制或下载由用户操作。
+        PAGE_WIN.__odLastSnapshotJson = jsonText;
 
         if (partial) {
           state.stage2State = 'stopped';
-          state.stage2Detail = `已停止 · 汇总 ${completedTargets.length}/${targets.length} 位映射`;
+          state.stage2Detail = `部分完成 · 汇总 ${completedTargets.length}/${targets.length} 位映射`;
           state.progressPct = Math.round((completedTargets.length / targets.length) * 100);
+          const reason = issues.slice(-2).join('；') || '已停止采集';
           setStatus(
-            `已停止并汇总当前结果（${kb} KB，已采 ${completedTargets.length} / ${targets.length} 位映射、${Object.keys(inventory).length} 项库存）。请点击步骤 2「复制快照 JSON」。`,
+            `${reason}。已采 ${completedTargets.length}/${targets.length} 位映射，可复制当前快照或重新采集。`,
             'warn'
           );
         } else {
           state.stage2State = 'done';
-          state.stage2Detail = `已完成 · ${completedTargets.length} 位映射 / ${Object.keys(inventory).length} 项库存`;
+          state.stage2Detail = catalogMode
+            ? `已完成 · ${completedTargets.length} 探针 / ${Object.keys(inventory).length} 项全游库存`
+            : `已完成 · ${completedTargets.length} 位映射 / ${Object.keys(inventory).length} 项库存`;
           state.progressPct = 100;
-          setStatus(
-            `采集完成（${kb} KB）：含 ${state.avatars.length} 位代理人、${Object.keys(inventory).length} 项库存与 ${completedTargets.length} 位核心材料映射。请点击步骤 2「复制快照 JSON」。`,
-            'success'
-          );
+          const reusedHint = reusedCount > 0 && pendingTargets.length === 0
+            ? ' · 复用缓存'
+            : (reusedCount > 0 ? ` · 补采 ${pendingTargets.length} / 复用 ${reusedCount}` : '');
+          const summaryMsg = catalogMode
+            ? `采集完成（${kb} KB${reusedHint}）：${state.avatars.length} 位代理人、${Object.keys(inventory).length} 项全游库存（${completedTargets.length} 探针已覆盖）。请点击步骤 2 复制快照。`
+            : `采集完成（${kb} KB${reusedHint}）：${state.avatars.length} 位代理人、${Object.keys(inventory).length} 项库存、${completedTargets.length} 位核心映射。请点击步骤 2 复制快照。`;
+          setStatus(summaryMsg, 'success');
         }
-      } catch (err) {
-        if (state.stage1State === 'active') {
-          state.stage1State = 'error';
-          state.stage1Detail = '读取失败';
-        } else {
-          state.stage2State = 'error';
-          state.stage2Detail = '采集异常中断';
-        }
-        if (state.probingAvatarId) {
-          const prev = state.probingAvatarId;
-          state.probingAvatarId = 0;
-          updateCardProbeStateInPlace(prev);
-        }
-        setStatus(`采集失败：${err.message || err}`, 'error');
       } finally {
-        state.running = false;
-        state.abortRequested = false;
-        syncRelayButtons();
+        state.probingAvatarId = 0;
       }
-    });
-
-    // ─── 按钮 2：复制快照 JSON（独立有效用户手势，支持重复复制） ───
+    }
 
     copyBtn.addEventListener('click', async () => {
       if (state.running || !state.lastJson) return;
@@ -2594,11 +3612,11 @@ SOFTWARE.
         syncRelayButtons();
         const kb = state.lastMeta ? `${state.lastMeta.kb} KB` : '';
         setStatus(
-          `已复制至剪贴板（${kb}）。请切换至 OneDragon「养成材料规划」，点击「从剪贴板导入」以核算缺口并写入计划。`,
+          `已复制至剪贴板（${kb}）。请切换至 OneDragon「自动配队」，点击「从剪贴板导入」。`,
           'success'
         );
       } else {
-        setStatus('浏览器限制剪贴板写入，请点击「下载 JSON 文件」导出快照。', 'error');
+        setStatus('浏览器限制剪贴板写入，请点击「下载 JSON」导出快照。', 'error');
       }
     });
 
@@ -2607,8 +3625,10 @@ SOFTWARE.
       const ts = formatLocalIsoTimestamp(new Date()).slice(0, 19).replace(/:/g, '-');
       const filename = `zzz-cultivate-snapshot-${ts}.json`;
       downloadJsonFile(state.lastJson, filename);
-      setStatus(`已下载快照文件 ${filename}，可在 OneDragon「养成材料规划」中选择文件导入。`, 'success');
+      setStatus(`已下载快照文件 ${filename}，可在 OneDragon「自动配队」中选择文件导入。`, 'success');
     });
+
+    syncRelayButtons();
   }
 
   if (document.readyState === 'loading') {
